@@ -1,0 +1,50 @@
+{% extends "dashboard/layout.html" %}
+
+{% block dash_content %}
+<div class="fintech-card p-6 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="font-black text-lg">Upgrade Your SaaS Subscription</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Automated activation via Owner SMS Bridge (`{{ platform_cfg.owner_sms_bridge_key }}`) or instant Super Admin confirmation.</p>
+    </div>
+    <span class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 text-xs font-extrabold">
+      Current: {% if current_merchant.plan %}{{ current_merchant.plan.name }}{% else %}None{% endif %} ({{ current_merchant.days_remaining }} days left)
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    {% for plan in plans %}
+    <form method="post" class="p-5 rounded-2xl border {% if plan.is_popular %}border-blue-600 bg-blue-600/5{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %} flex flex-col justify-between space-y-4 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="start_upgrade" />
+      <input type="hidden" name="plan_id" value="{{ plan.id }}" />
+      <div class="space-y-2">
+        <div class="font-extrabold text-base">{{ plan.name }}</div>
+        <div class="text-2xl font-black">৳{{ plan.price_bdt|floatformat:0 }} <span class="text-xs font-normal text-[var(--ink-muted)]">/ {{ plan.period_label }}</span></div>
+        <ul class="space-y-1 text-[var(--ink-muted)] pt-2 border-t border-[var(--line)]">
+          <li>✓ {% if plan.max_brands >= 999 %}Unlimited{% else %}{{ plan.max_brands }}{% endif %} Brands</li>
+          <li>✓ {% if plan.max_devices >= 999 %}Unlimited{% else %}{{ plan.max_devices }}{% endif %} Android Phones</li>
+          <li>✓ Unlimited 0% Fee Transactions</li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <input type="text" name="coupon_code" placeholder="Promo coupon (optional)" class="f-input w-full px-2.5 py-1.5 uppercase font-mono text-[11px]" />
+        <button type="submit" class="btn-primary-cobalt w-full py-2.5 rounded-xl font-extrabold">Upgrade Now →</button>
+      </div>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 1-Click Permanent Account Self-Delete -->
+<div class="fintech-card p-6 border-rose-500/30 space-y-3 text-xs">
+  <h3 class="font-black text-base text-rose-600">Danger Zone — Permanent Account Deletion</h3>
+  <p class="text-[var(--ink-muted)]">Type <b>DELETE</b> below to permanently erase your merchant account, brands, device keys, and transaction logs immediately.</p>
+  <form method="post" class="flex flex-wrap gap-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="self_delete_account" />
+    <input type="text" name="confirm_delete" placeholder="Type DELETE to confirm" required class="f-input px-3 py-2 w-52 font-mono" />
+    <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold hover:bg-rose-700">Delete My Account Permanently</button>
+  </form>
+</div>
+{% endblock %}

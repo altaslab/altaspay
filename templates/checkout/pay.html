@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Pay {{ invoice.invoice_id }} — {{ store_name }}{% endblock %}
+
+{% block content %}
+<section class="py-8 sm:py-12">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6">
+    {{ channels|json_script:"checkout-channels-data" }}
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Invoice Summary Card -->
+      <div class="lg:col-span-5 fintech-card p-6 space-y-5">
+        <div class="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+          <img src="{% if store_logo %}{{ store_logo }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="{{ store_name }}" class="w-11 h-11 rounded-xl object-cover shadow" />
+          <div>
+            <div class="font-black text-base">{{ store_name }}</div>
+            <div class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Verified Direct-Wallet Settlement
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl sapphire-panel space-y-1">
+          <div class="flex justify-between text-xs text-cyan-200">
+            <span>Total Payable</span>
+            <span>{{ invoice.invoice_id }}</span>
+          </div>
+          <div class="flex items-baseline justify-between pt-1">
+            <span class="text-3xl font-black text-white" id="chkPrimaryAmt">৳{{ invoice.amount_bdt }}</span>
+            {% if has_crypto %}
+            <span class="text-xs font-bold text-cyan-300" id="chkSecondaryAmt">≈ ${{ invoice.amount_usd }} USDT</span>
+            {% endif %}
+          </div>
+          <div class="text-xs text-slate-200 pt-1">{{ invoice.product_name }}</div>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between py-1.5 border-b border-[var(--line)]">
+            <span class="text-[var(--ink-muted)]">Status</span>
+            <span class="px-2.5 py-0.5 rounded-full font-extrabold
+              {% if invoice.status == 'PAID' %}bg-emerald-500/15 text-emerald-600
+              {% elif invoice.status == 'REVIEW' %}bg-blue-500/15 text-blue-600
+              {% else %}bg-amber-500/15 text-amber-600{% endif %}">
+              {{ invoice.status }}
+            </span>
+          </div>
+          {% if invoice.order_id %}
+          <div class="flex justify-between py-1.5 border-b border-[var(--line)]">
+            <span class="text-[var(--ink-muted)]">Order Reference</span>
+            <span class="font-mono font-bold">{{ invoice.order_id }}</span>
+          </div>
+          {% endif %}
+          <div class="flex justify-between py-1.5">
+            <span class="text-[var(--ink-muted)]">Custody</span>
+            <span class="font-semibold text-emerald-600 dark:text-emerald-400">100% Direct to Wallet</span>
+          </div>
+        </div>
+
+        {% if invoice.cancel_url or not invoice.is_plan_upgrade %}
+        <a href="{% if invoice.cancel_url %}{{ invoice.cancel_url }}{% else %}{% url 'checkout_cancel' invoice.invoice_id %}{% endif %}"
+           class="block text-center text-xs text-[var(--ink-muted)] hover:text-rose-500 underline">
+          Cancel &amp; Return
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Right Checkout Form / Status -->
+      <div class="lg:col-span-7 fintech-card p-6 space-y-5">
+        {% if invoice.status == 'PAID' %}
+          <div class="text-center py-8 space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-600 mx-auto flex items-center justify-center text-3xl font-black">✓</div>
+            <h2 class="text-2xl font-black text-emerald-600 dark:text-emerald-400">Payment Verified!</h2>
+            <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Transaction <b>{{ invoice.submitted_proof }}</b> has been verified automatically.</p>
+            {% if invoice.redirect_url %}
+              <a href="{{ invoice.redirect_url }}" class="inline-block btn-primary-cobalt px-6 py-3 rounded-xl text-xs sm:text-sm font-bold">Continue to Merchant →</a>
+            {% elif invoice.is_plan_upgrade %}
+              <a href="{% url 'dashboard_billing' %}" class="inline-block btn-primary-cobalt px-6 py-3 rounded-xl text-xs sm:text-sm font-bold">Return to Merchant Dashboard →</a>
+            {% endif %}
+          </div>
+
+        {% elif not channels %}
+          <div class="text-center py-8 space-y-2">
+            <h3 class="font-black text-base text-rose-500">No Active Receiving Wallets Configured</h3>
+            <p class="text-xs text-[var(--ink-muted)]">The merchant has not enabled any receiving wallets for this brand yet. Enable wallets in Merchant Dashboard → Brands &amp; Wallets.</p>
+          </div>
+
+        {% else %}
+          {% if invoice.status == 'REVIEW' %}
+          <div class="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-xs space-y-1">
+            <div class="font-extrabold text-blue-700 dark:text-sky-300 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span>
+              Waiting for Automatic Verification ({{ invoice.submitted_proof }})
+            </div>
+            <p class="text-[var(--ink-muted)]">This screen checks automatically every 3 seconds and completes the moment the payment SMS arrives.</p>
+          </div>
+          {% endif %}
+
+          <!-- Category Tabs -->
+          <div class="flex flex-wrap gap-2" id="catTabWrap">
+            {% if has_mfs %}<button type="button" onclick="switchChkCat('mfs')" id="catbtn-mfs" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Mobile Banking</button>{% endif %}
+            {% if has_bank %}<button type="button" onclick="switchChkCat('bank')" id="catbtn-bank" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Bank &amp; QR</button>{% endif %}
+            {% if has_crypto %}<button type="button" onclick="switchChkCat('crypto')" id="catbtn-crypto" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Crypto / USDT</button>{% endif %}
+          </div>
+
+          <!-- Methods Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="chkMethodCards"></div>
+
+          <!-- Submission Form -->
+          <form method="post" action="{% url 'checkout_submit' invoice.invoice_id %}" class="p-5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="method_code" id="selectedMethodInput" value="" />
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
+              <div>
+                <div class="text-xs text-[var(--ink-muted)]" id="destHeaderLabel">Send Exact Amount To:</div>
+                <div class="font-mono font-black text-sm text-blue-600 dark:text-sky-400 break-all mt-0.5" id="destAccountText"></div>
+              </div>
+              <button type="button" id="copyDestBtn" class="btn-ghost px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Copy</button>
+            </div>
+
+            <p class="text-xs text-[var(--ink-muted)] leading-relaxed" id="destInstructions"></p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block font-extrabold mb-1" id="proofFieldLabel">Transaction ID (TrxID / Reference)</label>
+                <input type="text" name="proof" required minlength="4" value="{{ invoice.submitted_proof }}" placeholder="{% if has_crypto %}Enter TrxID or TxHash{% else %}Enter Payment TrxID{% endif %}" class="f-input w-full px-3.5 py-2.5 font-mono font-semibold" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-semibold text-[var(--ink-muted)] mb-1">Sender Number / Note (Optional)</label>
+                <input type="text" name="payer_info" value="{{ invoice.payer_info }}" placeholder="e.g., 017XXXXXXXX" class="f-input w-full px-3.5 py-2" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl text-xs sm:text-sm font-extrabold">
+              Verify Payment Now →
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const CHANNELS = JSON.parse(document.getElementById('checkout-channels-data').textContent || '[]');
+  const BDT_STR = "৳{{ invoice.amount_bdt }}";
+  const USD_STR = "{% if has_crypto %}${{ invoice.amount_usd }} USDT{% endif %}";
+  let activeCat = CHANNELS.length ? CHANNELS[0].category : 'mfs';
+  let activeCode = CHANNELS.length ? CHANNELS[0].code : '';
+
+  function switchChkCat(cat) {
+    activeCat = cat;
+    const first = CHANNELS.find(c => c.category === cat);
+    if (first) activeCode = first.code;
+    renderChk();
+  }
+
+  function pickChkCode(code) {
+    activeCode = code;
+    renderChk();
+  }
+
+  function renderChk() {
+    if (!CHANNELS.length) return;
+    [{% if has_crypto %}'mfs', 'bank', 'crypto'{% else %}'mfs', 'bank'{% endif %}].forEach(cat => {
+      const b = document.getElementById('catbtn-' + cat);
+      if (b) {
+        b.className = activeCat === cat
+          ? 'py-2 px-4 rounded-xl text-xs font-extrabold seg-active'
+          : 'py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost';
+      }
+    });
+
+    const filtered = CHANNELS.filter(c => c.category === activeCat);
+    const cur = CHANNELS.find(c => c.code === activeCode) || filtered[0] || CHANNELS[0];
+    const grid = document.getElementById('chkMethodCards');
+    if (!grid) return;
+
+    grid.innerHTML = filtered.map(c => `
+      <button type="button" onclick="pickChkCode('${c.code}')"
+        class="p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${c.code === cur.code ? 'border-blue-600 bg-blue-600/10 shadow-sm' : 'border-[var(--line)] bg-[var(--card)]'}">
+        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-black text-xs shrink-0" style="background:${c.color}">${c.name.slice(0,2).toUpperCase()}</span>
+        <div class="min-w-0">
+          <div class="font-extrabold text-xs truncate">${c.name}</div>
+          <div class="text-[10px] text-[var(--ink-muted)] truncate">${c.account_type}</div>
+        </div>
+      </button>
+    `).join('');
+
+    document.getElementById('selectedMethodInput').value = cur.code;
+    document.getElementById('destHeaderLabel').textContent = `${cur.name} (${cur.account_type}):`;
+    document.getElementById('destAccountText').textContent = cur.account_number;
+    document.getElementById('destInstructions').textContent = cur.instructions;
+    {% if has_crypto %}document.getElementById('proofFieldLabel').textContent = cur.is_crypto ? 'Blockchain Transaction Hash (TxHash / Order ID)' : 'Payment Transaction ID (TrxID / Reference)';{% else %}document.getElementById('proofFieldLabel').textContent = 'Payment Transaction ID (TrxID / Reference)';{% endif %}
+    document.getElementById('copyDestBtn').onclick = () => copyTextVal(cur.account_number, `Copied ${cur.name} destination!`);
+
+    const pAmt = document.getElementById('chkPrimaryAmt');
+    const sAmt = document.getElementById('chkSecondaryAmt');
+    if (pAmt) pAmt.textContent = cur.currency_mode === 'USD' ? USD_STR : BDT_STR;
+    if (sAmt) sAmt.textContent = cur.currency_mode === 'USD' ? `≈ ${BDT_STR}` : `≈ ${USD_STR}`;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderChk();
+    {% if invoice.status == 'REVIEW' %}
+    setInterval(async () => {
+      try {
+        const r = await fetch("{% url 'checkout_poll_status' invoice.invoice_id %}");
+        const d = await r.json();
+        if (d.status === 'PAID') window.location.href = d.redirect_url || window.location.href;
+      } catch (e) {}
+    }, 3000);
+    {% endif %}
+  });
+</script>
+{% endblock %}

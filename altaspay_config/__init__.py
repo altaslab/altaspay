@@ -1,0 +1,1 @@
+"""AltaslabPay Django Project Package."""

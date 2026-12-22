@@ -1,0 +1,71 @@
+{% extends "vault/layout.html" %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block vault_content %}
+{{ chart_labels|json_script:"v-labels" }}
+{{ chart_series|json_script:"v-series" }}
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+  <div class="fintech-card p-4">
+    <div class="text-xs text-[var(--ink-muted)]">SaaS Plan Revenue</div>
+    <div class="text-2xl font-black brand-grad-text mt-1">৳{{ saas_rev }}</div>
+    <div class="text-[11px] text-amber-600 font-semibold mt-1">{{ pending_upgrades }} Pending Review</div>
+  </div>
+  <div class="fintech-card p-4">
+    <div class="text-xs text-[var(--ink-muted)]">Registered Merchants</div>
+    <div class="text-2xl font-black mt-1">{{ total_merchants }}</div>
+    <div class="text-[11px] text-blue-600 font-semibold mt-1">{{ active_paid }} Paid · {{ trial_count }} Trial</div>
+  </div>
+  <div class="fintech-card p-4">
+    <div class="text-xs text-[var(--ink-muted)]">Platform GMV Verified</div>
+    <div class="text-2xl font-black mt-1">৳{{ platform_gmv }}</div>
+    <div class="text-[11px] text-emerald-600 font-semibold mt-1">Zero-Custody Volume</div>
+  </div>
+  <div class="fintech-card p-4">
+    <div class="text-xs text-[var(--ink-muted)]">Crypto Mode</div>
+    <div class="text-base font-black mt-1 text-blue-600">{{ cfg.crypto_mode }}</div>
+    <div class="text-[11px] text-[var(--ink-muted)] mt-1">{{ vip_crypto_count }} VIP Crypto Users</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <div class="lg:col-span-7 fintech-card p-5 space-y-3">
+    <h2 class="font-black text-sm">6-Month Subscription Revenue (BDT)</h2>
+    <div class="relative h-64"><canvas id="vaultRevChart"></canvas></div>
+  </div>
+
+  <div class="lg:col-span-5 fintech-card p-5 space-y-3 text-xs">
+    <h2 class="font-black text-sm">Recent Security &amp; System Audit Trail</h2>
+    <div class="space-y-2 max-h-64 overflow-y-auto">
+      {% for a in audits %}
+        <div class="p-2.5 rounded-xl bg-[var(--card-muted)] border border-[var(--line)]">
+          <div class="flex justify-between font-bold"><span>{{ a.action }}</span><span class="text-[10px] text-[var(--ink-muted)]">{{ a.created_at|date:"M d H:i" }}</span></div>
+          <div class="text-[11px] text-[var(--ink-muted)]">{{ a.actor }} {% if a.detail %}· {{ a.detail }}{% endif %}</div>
+        </div>
+      {% empty %}
+        <p class="text-[var(--ink-muted)]">No audit events yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const c = document.getElementById('vaultRevChart');
+    if (!c || typeof Chart === 'undefined') return;
+    new Chart(c.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: JSON.parse(document.getElementById('v-labels').textContent),
+        datasets: [{ label: 'SaaS Revenue (৳)', data: JSON.parse(document.getElementById('v-series').textContent), borderColor: '#0784f8', backgroundColor: 'rgba(7,132,248,0.14)', fill: true, tension: 0.35 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  });
+</script>
+{% endblock %}

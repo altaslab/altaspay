@@ -1,0 +1,45 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <div class="lg:col-span-4 fintech-card p-4 space-y-2 text-xs">
+    <h2 class="font-black text-sm px-2">Support Conversations</h2>
+    {% for t in threads %}
+      <a href="?thread_id={{ t.id }}" class="block p-3 rounded-xl border transition {% if active_thread and t.id == active_thread.id %}border-blue-600 bg-blue-600/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
+        <div class="flex items-center justify-between font-bold">
+          <span class="truncate">{{ t.visitor_label }}</span>
+          {% if t.unread_for_admin %}<span class="w-2 h-2 rounded-full bg-rose-500"></span>{% endif %}
+        </div>
+        <div class="text-[10px] text-[var(--ink-muted)]">{{ t.updated_at|date:"M d, H:i" }}</div>
+      </a>
+    {% empty %}
+      <p class="text-[var(--ink-muted)] p-2">No live chat messages yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="lg:col-span-8 fintech-card p-5 space-y-4 text-xs">
+    {% if active_thread %}
+      <div class="font-black text-sm pb-2 border-b border-[var(--line)]">Chat with {{ active_thread.visitor_label }}</div>
+      <div class="space-y-2 max-h-80 overflow-y-auto p-2">
+        {% for m in active_thread.messages.all %}
+          <div class="p-3 rounded-xl {% if m.sender_role == 'admin' %}bg-blue-600/15 border border-blue-500/30 ml-8{% else %}bg-[var(--card-muted)] border border-[var(--line)] mr-8{% endif %}">
+            <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-1">
+              <b>{% if m.sender_role == 'admin' %}Super Admin{% else %}{{ active_thread.visitor_label }}{% endif %}</b>
+              <span>{{ m.created_at|date:"H:i" }}</span>
+            </div>
+            <div>{{ m.body }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <form method="post" class="flex gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="thread_id" value="{{ active_thread.id }}" />
+        <input type="text" name="body" required placeholder="Type reply..." class="f-input flex-1 px-3.5 py-2" />
+        <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-bold">Send Reply</button>
+      </form>
+    {% else %}
+      <p class="text-[var(--ink-muted)] py-12 text-center">Select a conversation on the left to reply.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

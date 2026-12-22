@@ -1,0 +1,91 @@
+{% extends "dashboard/layout.html" %}
+
+{% block dash_content %}
+<div class="fintech-card p-5 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="text-xs font-extrabold text-[var(--ink-muted)]">Select Store Brand:</span>
+    {% for b in brands %}
+      <a href="?brand_id={{ b.id }}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold {% if b.id == active_brand.id %}seg-active{% else %}btn-ghost{% endif %}">{{ b.name }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="post" class="flex items-center gap-2 text-xs">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_brand" />
+    <input type="text" name="name" placeholder="New brand name..." required class="f-input px-3 py-1.5" />
+    <button type="submit" class="btn-primary-cobalt px-3.5 py-1.5 rounded-xl font-bold">+ Add Brand</button>
+  </form>
+</div>
+
+<form method="post" class="fintech-card p-6 space-y-6">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save_brand_and_wallets" />
+  <input type="hidden" name="brand_id" value="{{ active_brand.id }}" />
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
+    <div>
+      <h2 class="text-lg font-black">Brand Profile &amp; Direct Receiving Wallets</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Check the box and enter your wallet number/address for every payment channel you want visible on checkout.</p>
+    </div>
+    <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl text-xs font-extrabold">Save Wallets &amp; Brand →</button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+    <div>
+      <label class="block font-bold mb-1">Store / Brand Name</label>
+      <input type="text" name="brand_name" value="{{ active_brand.name }}" required class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Custom Brand Logo URL (Optional)</label>
+      <input type="url" name="logo_url" value="{{ active_brand.logo_url }}" placeholder="https://..." class="f-input w-full px-3 py-2" />
+    </div>
+    {% if merchant_can_crypto %}
+    <div>
+      <label class="block font-bold mb-1">USD to BDT Exchange Rate (৳)</label>
+      <input type="number" step="0.01" name="usd_rate" value="{{ active_brand.usd_rate }}" class="f-input w-full px-3 py-2 font-bold" />
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for row in wallet_rows %}
+      <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-[11px]" style="background:{{ row.method.brand_color }}">{{ row.method.name|slice:":2"|upper }}</span>
+            <div>
+              <div class="font-extrabold text-sm">{{ row.method.name }}</div>
+              <div class="text-[10px] text-[var(--ink-muted)]">{{ row.method.badge_text }}</div>
+            </div>
+          </div>
+          <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+            <input type="checkbox" name="en_{{ row.method.code }}" {% if row.wallet and row.wallet.is_enabled %}checked{% endif %} class="accent-blue-600 w-4 h-4" />
+            <span>Active</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <input type="text" name="acc_{{ row.method.code }}" value="{% if row.wallet %}{{ row.wallet.account_number }}{% endif %}"
+              placeholder="{% if row.method.is_crypto %}Wallet Address / UID{% else %}01XXXXXXXXX / Bank A/C{% endif %}"
+              class="f-input w-full px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <select name="type_{{ row.method.code }}" class="f-input w-full px-2 py-2">
+              {% with cur_t=row.wallet.account_type|default:"Personal" %}
+              <option value="Personal" {% if cur_t == 'Personal' %}selected{% endif %}>Personal</option>
+              <option value="Agent" {% if cur_t == 'Agent' %}selected{% endif %}>Agent</option>
+              <option value="Merchant" {% if cur_t == 'Merchant' %}selected{% endif %}>Merchant</option>
+              <option value="On-Chain" {% if cur_t == 'On-Chain' %}selected{% endif %}>On-Chain</option>
+              <option value="UID" {% if cur_t == 'UID' %}selected{% endif %}>UID</option>
+              {% endwith %}
+            </select>
+          </div>
+        </div>
+        <input type="text" name="inst_{{ row.method.code }}" value="{% if row.wallet %}{{ row.wallet.custom_instructions }}{% endif %}"
+          placeholder="Custom checkout instruction (optional)" class="f-input w-full px-3 py-1.5 text-[11px]" />
+      </div>
+    {% endfor %}
+  </div>
+</form>
+{% endblock %}

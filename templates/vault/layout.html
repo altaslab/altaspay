@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Super Vault Console — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <aside class="lg:col-span-3 sapphire-panel rounded-3xl p-5 space-y-1.5 shadow-xl">
+    <div class="pb-3 mb-2 border-b border-white/15">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-500/30 text-pink-200">Owner Super Admin</span>
+      <div class="font-black text-base mt-1.5">Super Vault Console</div>
+      <div class="text-[11px] text-cyan-200 mt-0.5">Crypto Mode: <b>{{ platform_cfg.crypto_mode }}</b></div>
+    </div>
+
+    <a href="{% url 'vault_overview' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'overview' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="activity" class="w-4 h-4"></i> Platform Metrics
+    </a>
+    <a href="{% url 'vault_gateways' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'gateways' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="shield" class="w-4 h-4"></i> Crypto Stealth &amp; Gateways
+    </a>
+    <a href="{% url 'vault_merchants' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'merchants' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="users" class="w-4 h-4"></i> Merchants &amp; VIP Access
+    </a>
+    <a href="{% url 'vault_plans' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'plans' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="sliders" class="w-4 h-4"></i> Plans, Coupons &amp; FX
+    </a>
+    <a href="{% url 'vault_billing' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'billing' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="wallet" class="w-4 h-4"></i> Owner Wallets &amp; Approvals
+    </a>
+    <a href="{% url 'vault_support' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'support' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="messages-square" class="w-4 h-4"></i> Live Support Desk
+    </a>
+    <a href="{% url 'vault_settings' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if vault_nav == 'settings' %}bg-white text-slate-900{% else %}text-slate-200 hover:bg-white/10{% endif %}">
+      <i data-lucide="settings" class="w-4 h-4"></i> Settings &amp; DB Backup
+    </a>
+
+    <div class="pt-2 mt-2 border-t border-white/15">
+      <a href="{% url 'vault_logout' %}" class="w-full px-3.5 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-white/10 flex items-center gap-2">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Lock Super Vault
+      </a>
+    </div>
+  </aside>
+
+  <div class="lg:col-span-9 space-y-5">
+    {% block vault_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

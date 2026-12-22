@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<!-- ASYMMETRIC SPLIT FINTECH HERO + LIVE SIMULATOR -->
+<section class="py-10 sm:py-16 lg:py-20">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+
+    <div class="lg:col-span-7 space-y-6">
+      <div class="eyebrow-tag">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        {% if show_public_crypto %}
+          <span class="lang-swap" data-en="Non-Custodial BD MFS, Bank & Web3 Payment Infrastructure" data-bn="নন-কাস্টডিয়াল বাংলাদেশি MFS, ব্যাংক ও Web3 পেমেন্ট গেটওয়ে">Non-Custodial BD MFS, Bank &amp; Web3 Payment Infrastructure</span>
+        {% else %}
+          <span class="lang-swap" data-en="Non-Custodial Bangladesh MFS & Banking Payment Infrastructure" data-bn="নন-কাস্টডিয়াল বাংলাদেশি MFS ও ব্যাংকিং পেমেন্ট গেটওয়ে">Non-Custodial Bangladesh MFS &amp; Banking Payment Infrastructure</span>
+        {% endif %}
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08]">
+        <span class="lang-swap" data-en="Direct-to-wallet payments for" data-bn="সরাসরি নিজের ওয়ালেটে পেমেন্ট নিন">Direct-to-wallet payments for</span>
+        {% if show_public_crypto %}
+          <span class="brand-grad-text lang-swap" data-en=" Bangladesh & Global Web3." data-bn=" বাংলাদেশ ও গ্লোবাল Web3-তে।"> Bangladesh &amp; Global Web3.</span>
+        {% else %}
+          <span class="brand-grad-text lang-swap" data-en=" Modern Bangladeshi Businesses." data-bn=" বাংলাদেশের যেকোনো অনলাইন ব্যবসায়।"> Modern Bangladeshi Businesses.</span>
+        {% endif %}
+      </h1>
+
+      <p class="text-base sm:text-lg text-[var(--ink-muted)] max-w-2xl leading-relaxed">
+        {% if show_public_crypto %}
+          <span class="lang-swap"
+            data-en="Automate bKash, Nagad, Rocket, Upay, Bank transfers, and on-chain USDT in minutes—with zero paperwork, zero settlement hold, and 0% gateway commission. Every payment lands straight in the wallet you already own."
+            data-bn="কাগজপত্রের ঝামেলা, টাকা আটকে থাকা এবং কোনো ট্রানজেকশন কমিশন ছাড়াই বিকাশ, নগদ, রকেট, উপায়, ব্যাংক ও অন-চেইন USDT পেমেন্ট অটোমেট করুন। কাস্টমারের প্রতিটি টাকা সরাসরি আপনার নিজের ওয়ালেটেই জমা হবে।">
+            Automate bKash, Nagad, Rocket, Upay, Bank transfers, and on-chain USDT in minutes—with zero paperwork, zero settlement hold, and 0% gateway commission. Every payment lands straight in the wallet you already own.
+          </span>
+        {% else %}
+          <span class="lang-swap"
+            data-en="Automate bKash, Nagad, Rocket, Upay, Bangla QR, and Bank transfers in minutes—with zero paperwork, zero settlement hold, and 0% gateway commission. Every Taka lands straight in the wallet you already own."
+            data-bn="কাগজপত্রের ঝামেলা, টাকা আটকে থাকা এবং কোনো ট্রানজেকশন কমিশন ছাড়াই বিকাশ, নগদ, রকেট, উপায়, বাংলা কিউআর ও ব্যাংক পেমেন্ট অটোমেট করুন। কাস্টমারের প্রতিটি টাকা সরাসরি আপনার নিজের ওয়ালেটেই জমা হবে।">
+            Automate bKash, Nagad, Rocket, Upay, Bangla QR, and Bank transfers in minutes—with zero paperwork, zero settlement hold, and 0% gateway commission. Every Taka lands straight in the wallet you already own.
+          </span>
+        {% endif %}
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3.5 pt-1">
+        <a href="{% url 'register' %}" class="btn-primary-cobalt px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2">
+          <span class="lang-swap" data-en="Start 3-Day Free Trial" data-bn="৩ দিনের ফ্রি ট্রায়াল নিন">Start 3-Day Free Trial</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+        <a href="{% url 'docs' %}" class="btn-ghost px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2">
+          <i data-lucide="code-2" class="w-4 h-4 text-blue-600"></i>
+          <span class="lang-swap" data-en="View API & Integrations" data-bn="API ও ইন্টিগ্রেশন দেখুন">View API &amp; Integrations</span>
+        </a>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm font-semibold text-[var(--ink-muted)]">
+        <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> 0% Transaction Fee</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> Instant Wallet Settlement</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> Personal &amp; Merchant SIMs</span>
+      </div>
+    </div>
+
+    <!-- Interactive Payment Verification Simulator -->
+    <div class="lg:col-span-5">
+      <div class="fintech-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3.5 border-b border-[var(--line)]">
+          <div class="flex items-center gap-2.5">
+            <img src="{% static 'img/logo.jpg' %}" alt="Logo" class="w-9 h-9 rounded-xl object-cover" />
+            <div>
+              <div class="font-extrabold text-sm">Interactive Checkout Simulator</div>
+              <div class="text-[11px] text-[var(--ink-muted)]">Order #ORD-9482 • Instant Auto-Verify</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-black text-base text-blue-600 dark:text-sky-400" id="simAmt">৳1,220</div>
+            <div class="text-[10px] font-semibold text-emerald-600">0% Fee Cut</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold text-[var(--ink-muted)] mb-2">Tap a payment method to simulate 1-sec auto-match:</div>
+          <div class="grid grid-cols-3 gap-2" id="simMethodBtns"></div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--ink-muted)] font-medium" id="simDestLabel">Send Money (bKash):</span>
+            <button type="button" id="simCopyBtn" class="font-mono font-bold text-blue-600 dark:text-sky-400 hover:underline">01700-000000</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="simProofInput" value="BKS94M82QX" class="f-input flex-1 px-3 py-2 text-xs font-mono font-semibold" />
+            <button type="button" onclick="runHeroSim()" class="btn-primary-cobalt px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">Verify Now</button>
+          </div>
+        </div>
+
+        <div class="sapphire-panel rounded-2xl p-4 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-cyan-300 uppercase tracking-wider text-[10px]">Live Verification Pipeline</span>
+            <span id="simStatusPill" class="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-bold text-[10px]">READY</span>
+          </div>
+          <div id="simLogLine" class="font-mono text-[11px] text-slate-200">→ Click Verify Now to test real-time webhook dispatch...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- METRICS STRIP -->
+<section class="border-y border-[var(--line)] bg-[var(--card)] py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+    <div>
+      <div class="text-3xl sm:text-4xl font-black brand-grad-text">{% if show_public_crypto %}28+{% else %}22+{% endif %}</div>
+      <div class="text-xs sm:text-sm font-semibold text-[var(--ink-muted)] mt-1">{% if show_public_crypto %}BD MFS, Banks &amp; Web3 Rails{% else %}BD MFS, Bangla QR &amp; Banks{% endif %}</div>
+    </div>
+    <div>
+      <div class="text-3xl sm:text-4xl font-black brand-grad-text">&lt; 1.2s</div>
+      <div class="text-xs sm:text-sm font-semibold text-[var(--ink-muted)] mt-1">Auto-Verification Speed</div>
+    </div>
+    <div>
+      <div class="text-3xl sm:text-4xl font-black brand-grad-text">৳0 / 0%</div>
+      <div class="text-xs sm:text-sm font-semibold text-[var(--ink-muted)] mt-1">Per-Transaction Commission</div>
+    </div>
+    <div>
+      <div class="text-3xl sm:text-4xl font-black brand-grad-text">24/7</div>
+      <div class="text-xs sm:text-sm font-semibold text-[var(--ink-muted)] mt-1">Direct-to-Wallet Auto Webhook</div>
+    </div>
+  </div>
+</section>
+
+<!-- DUAL-ROW PAYMENT BRANDS MARQUEE (Clean & uncluttered — no filter card grid below!) -->
+<section class="py-12 sm:py-16 space-y-6">
+  <div class="max-w-3xl mx-auto px-4 text-center space-y-2">
+    <span class="eyebrow-tag">Supported Payment Channels</span>
+    <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
+      {% if show_public_crypto %}Every Way Bangladesh &amp; Global Customers Pay{% else %}Every Way Bangladesh Customers Pay Online{% endif %}
+    </h2>
+  </div>
+
+  <div class="space-y-3">
+    <div class="rail-mask">
+      <div class="rail-track-left">
+        {% for b in row1_brands %}<div class="pay-tile"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-xs" style="background:{{ b.color }}">{{ b.name|slice:":2"|upper }}</span><span class="font-extrabold text-sm" style="color:{{ b.color }}">{{ b.name }}</span></div>{% endfor %}
+        {% for b in row1_brands %}<div class="pay-tile"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-xs" style="background:{{ b.color }}">{{ b.name|slice:":2"|upper }}</span><span class="font-extrabold text-sm" style="color:{{ b.color }}">{{ b.name }}</span></div>{% endfor %}
+      </div>
+    </div>
+    <div class="rail-mask">
+      <div class="rail-track-right">
+        {% for b in row2_brands %}<div class="pay-tile"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-xs" style="background:{{ b.color }}">{{ b.name|slice:":2"|upper }}</span><span class="font-extrabold text-sm" style="color:{{ b.color }}">{{ b.name }}</span></div>{% endfor %}
+        {% for b in row2_brands %}<div class="pay-tile"><span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-xs" style="background:{{ b.color }}">{{ b.name|slice:":2"|upper }}</span><span class="font-extrabold text-sm" style="color:{{ b.color }}">{{ b.name }}</span></div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4-PILLAR ENGINE SHOWCASE -->
+<section id="engine-sec" class="py-10 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+    <div class="max-w-3xl mx-auto text-center space-y-2">
+      <span class="eyebrow-tag">Core Automation Architecture</span>
+      <h2 class="text-2xl sm:text-4xl font-black tracking-tight">Built for 1-Second Zero-Custody Verification</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-{% if show_public_crypto %}4{% else %}3{% endif %} gap-5">
+      <div class="fintech-card fintech-card-hover p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center"><i data-lucide="smartphone" class="w-5 h-5"></i></div>
+        <h3 class="font-black text-base">24/7 Android SMS Bridge</h3>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Our lightweight Kotlin app forwards only incoming MFS &amp; Bank payment TrxIDs in real time. Personal SMS &amp; OTP codes are strictly blocked on-device.</p>
+      </div>
+
+      {% if show_public_crypto %}
+      <div class="fintech-card fintech-card-hover p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+        <h3 class="font-black text-base">On-Chain Web3 USDT RPC</h3>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">No phone app required for USDT! Queries TronGrid, BNB Smart Chain &amp; Polygon RPC nodes to verify authentic USDT contract, wallet &amp; exact amount.</p>
+      </div>
+      {% endif %}
+
+      <div class="fintech-card fintech-card-hover p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-pink-500/10 text-pink-600 flex items-center justify-center"><i data-lucide="layers" class="w-5 h-5"></i></div>
+        <h3 class="font-black text-base">Multi-Brand &amp; Payment Links</h3>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Manage multiple websites, Facebook pages &amp; Telegram bots from one dashboard—each with its own brand logo, API key, and shareable payment links.</p>
+      </div>
+
+      <div class="fintech-card fintech-card-hover p-6 space-y-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+        <h3 class="font-black text-base">Two-Way Replay Protection</h3>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Whether the SMS arrives before or after the buyer submits TrxID, two-way matching auto-approves the order and permanently locks used transaction IDs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEE SAVINGS CALCULATOR -->
+<section id="calc-sec" class="py-10 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="fintech-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-6 space-y-4">
+        <span class="eyebrow-tag">0% Commission Calculator</span>
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight">See How Much Gateway Fee You Save</h2>
+        <p class="text-sm text-[var(--ink-muted)]">Custodial payment gateways take <b>2.0% – 3.5%</b> of every transaction and hold settlements for 3–7 days. Drag the slider to calculate your annual savings.</p>
+        <div class="pt-2 space-y-2">
+          <div class="flex justify-between text-sm font-bold">
+            <span>Monthly Sales Volume</span>
+            <span id="volOut" class="text-blue-600 dark:text-sky-400 font-black">৳2,00,000</span>
+          </div>
+          <input type="range" id="volRange" min="20000" max="2000000" step="20000" value="200000" oninput="calcFeeSavings()" class="w-full accent-blue-600 cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)]">
+          <div class="text-xs font-bold uppercase text-rose-500">Custodial PG (2.5% Cut)</div>
+          <div id="custFeeOut" class="text-2xl font-black text-rose-500 mt-1">৳5,000 / mo</div>
+          <div class="text-xs text-[var(--ink-muted)] mt-1">Plus T+5 settlement delay</div>
+        </div>
+        <div class="p-5 rounded-2xl sapphire-panel">
+          <div class="text-xs font-bold uppercase text-cyan-300">{{ platform_cfg.site_name }} Flat SaaS</div>
+          <div class="text-2xl font-black text-white mt-1">৳125 – ৳150 <span class="text-xs font-normal">/ mo</span></div>
+          <div class="text-xs text-slate-200 mt-1">0% cut · Direct to your wallet</div>
+        </div>
+        <div class="sm:col-span-2 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300">Extra Profit Kept Per Year:</span>
+          <span id="yrSaveOut" class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">৳58,200 / yr</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DYNAMIC PRICING CARDS -->
+<section id="pricing-sec" class="py-12 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+    <div class="text-center max-w-2xl mx-auto space-y-2">
+      <span class="eyebrow-tag">Transparent Flat Pricing</span>
+      <h2 class="text-2xl sm:text-4xl font-black tracking-tight">Start Free. Keep 100% of Your Revenue.</h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {% for plan in plans %}
+      <div class="{% if plan.is_popular %}sapphire-panel rounded-[24px] p-6 shadow-2xl flex flex-col justify-between space-y-5{% else %}fintech-card p-6 flex flex-col justify-between space-y-5{% endif %}">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-base">{{ plan.name }}</span>
+            {% if plan.is_popular %}<span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-cyan-400 text-slate-950">Popular</span>{% endif %}
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-3xl font-black">{% if plan.price_bdt == 0 %}Free{% else %}৳{{ plan.price_bdt|floatformat:0 }}{% endif %}</span>
+            <span class="text-xs {% if plan.is_popular %}text-slate-300{% else %}text-[var(--ink-muted)]{% endif %}">/ {{ plan.period_label }}</span>
+          </div>
+          <ul class="space-y-2 pt-3 border-t {% if plan.is_popular %}border-white/15 text-slate-100{% else %}border-[var(--line)] text-[var(--ink-muted)]{% endif %} text-xs sm:text-sm font-medium">
+            <li>✓ {% if plan.max_brands >= 999 %}Unlimited{% else %}{{ plan.max_brands }}{% endif %} Store Brand(s)</li>
+            <li>✓ {% if plan.max_devices >= 999 %}Unlimited{% else %}{{ plan.max_devices }}{% endif %} Android Device(s)</li>
+            <li>✓ {% if plan.max_tx == 0 %}Unlimited 0% Fee Transactions{% else %}Up to {{ plan.max_tx }} Auto Tx{% endif %}</li>
+            <li>✓ {% if show_public_crypto %}All BD MFS, Bank &amp; Web3 RPC{% else %}All BD MFS, Bangla QR &amp; Banks{% endif %}</li>
+          </ul>
+        </div>
+        <a href="{% if current_merchant %}{% url 'dashboard_billing' %}{% else %}{% url 'register' %}{% endif %}"
+           class="w-full py-3 rounded-xl font-bold text-xs sm:text-sm text-center block {% if plan.is_popular %}bg-white text-slate-950 hover:bg-cyan-50{% else %}btn-primary-cobalt{% endif %}">
+          {% if plan.is_trial %}Start Free Trial{% else %}Get {{ plan.name }}{% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- FAQ SECTION -->
+<section id="faq-sec" class="py-10 sm:py-14">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-4">
+    <div class="text-center space-y-2 mb-6">
+      <span class="eyebrow-tag">FAQ</span>
+      <h2 class="text-2xl sm:text-3xl font-black">Common Questions</h2>
+    </div>
+
+    <details class="fintech-card p-5" open>
+      <summary class="font-extrabold text-sm sm:text-base cursor-pointer">Does {{ platform_cfg.site_name }} ever hold or touch my customer funds?</summary>
+      <p class="text-xs sm:text-sm text-[var(--ink-muted)] mt-2">Never. {{ platform_cfg.site_name }} is 100% non-custodial verification software. Customers send money directly to your own wallet numbers, so settlement is instant.</p>
+    </details>
+    <details class="fintech-card p-5">
+      <summary class="font-extrabold text-sm sm:text-base cursor-pointer">Are my personal SMS messages and OTP codes safe on the Android app?</summary>
+      <p class="text-xs sm:text-sm text-[var(--ink-muted)] mt-2">Yes. Our Android SMS Bridge filters sender IDs locally on your phone and blocks OTP messages on-device before anything leaves your phone.</p>
+    </details>
+    {% if show_public_crypto %}
+    <details class="fintech-card p-5">
+      <summary class="font-extrabold text-sm sm:text-base cursor-pointer">How does USDT (TRC20 / BEP20 / Polygon) verify without any mobile app?</summary>
+      <p class="text-xs sm:text-sm text-[var(--ink-muted)] mt-2">When a customer submits a TxHash, our server checks official TronGrid, BNB Smart Chain, and Polygon RPC nodes directly for contract authenticity, recipient wallet, and exact USD value.</p>
+    </details>
+    {% endif %}
+    <details class="fintech-card p-5">
+      <summary class="font-extrabold text-sm sm:text-base cursor-pointer">Can I connect WooCommerce, Laravel, Android apps, or Telegram Shop Bots?</summary>
+      <p class="text-xs sm:text-sm text-[var(--ink-muted)] mt-2">Yes! Both native REST endpoints and drop-in UddoktaPay-compatible endpoints (`/api/checkout-v2` &amp; `/api/verify-payment`) are built in.</p>
+    </details>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const simRails = [
+    { id: 'bkash', name: 'bKash', color: '#E2136E', amt: '৳1,220', label: 'Send Money (bKash):', acc: '01700-000000', sample: 'BKS94M82QX', onchain: false },
+    { id: 'nagad', name: 'Nagad', color: '#F26B21', amt: '৳1,220', label: 'Send Money (Nagad):', acc: '01800-000000', sample: '72N9X41K', onchain: false },
+    { id: 'rocket', name: 'Rocket', color: '#8C3494', amt: '৳1,220', label: 'Send Money (Rocket):', acc: '01900-0000008', sample: '3891204756', onchain: false },
+    { id: 'upay', name: 'Upay', color: '#0072BC', amt: '৳1,220', label: 'Send Money (Upay):', acc: '01600-000000', sample: 'UPY67219A', onchain: false },
+    {% if show_public_crypto %}
+    { id: 'trc20', name: 'USDT TRC20', color: '#26A17B', amt: '$10.00 USDT', label: 'TRC20 Wallet:', acc: 'TQn9Y2kh...KcbLSE', sample: '8f3c2b1a9e7d6c5b', onchain: true },
+    { id: 'bep20', name: 'USDT BEP20', color: '#D99B00', amt: '$10.00 USDT', label: 'BEP20 Wallet:', acc: '0x742d35...4438f44e', sample: '0x98a4f2c19d7e31', onchain: true }
+    {% else %}
+    { id: 'cellfin', name: 'CellFin', color: '#007A3D', amt: '৳1,220', label: 'IBBL CellFin:', acc: '01711-000000', sample: 'CFN991042', onchain: false },
+    { id: 'bank', name: 'NPSB Bank', color: '#1D4ED8', amt: '৳1,220', label: 'NPSB Bank A/C:', acc: '2050177020049', sample: 'NPSB774910', onchain: false }
+    {% endif %}
+  ];
+
+  let curSim = simRails[0];
+  function drawSim() {
+    const wrap = document.getElementById('simMethodBtns');
+    if (!wrap) return;
+    wrap.innerHTML = simRails.map(r => `
+      <button type="button" onclick="pickSim('${r.id}')"
+        class="p-2.5 rounded-xl border text-left transition flex items-center gap-2 ${curSim.id === r.id ? 'border-blue-600 bg-blue-600/10 font-extrabold' : 'border-[var(--line)] bg-[var(--card)]'}">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
+        <span class="text-xs truncate">${r.name}</span>
+      </button>
+    `).join('');
+    document.getElementById('simAmt').textContent = curSim.amt;
+    document.getElementById('simDestLabel').textContent = curSim.label;
+    const cb = document.getElementById('simCopyBtn');
+    cb.textContent = curSim.acc;
+    cb.onclick = () => copyTextVal(curSim.acc, 'Copied wallet!');
+    document.getElementById('simProofInput').value = curSim.sample;
+  }
+
+  function pickSim(id) {
+    curSim = simRails.find(x => x.id === id) || simRails[0];
+    drawSim();
+    document.getElementById('simStatusPill').textContent = 'READY';
+    document.getElementById('simLogLine').textContent = `→ Selected ${curSim.name}. Click Verify Now.`;
+  }
+
+  function runHeroSim() {
+    const pill = document.getElementById('simStatusPill');
+    const line = document.getElementById('simLogLine');
+    pill.textContent = 'CHECKING...';
+    {% if show_public_crypto %}line.textContent = curSim.onchain ? '→ Querying Official Blockchain RPC Node...' : '→ Matching TrxID against Android SMS Bridge...';{% else %}line.textContent = '→ Matching TrxID against Android SMS Bridge...';{% endif %}
+    setTimeout(() => {
+      pill.textContent = 'PAID • 200 OK';
+      line.textContent = `✓ Verified ${curSim.amt} via ${curSim.name} in 0.9s -> Signed Webhook Delivered!`;
+      toast(`${curSim.name} payment auto-verified!`);
+    }, 500);
+  }
+
+  function calcFeeSavings() {
+    const v = Number(document.getElementById('volRange').value) || 200000;
+    const cut = Math.round(v * 0.025);
+    const yr = Math.max(0, (cut - 125) * 12);
+    document.getElementById('volOut').textContent = '৳' + v.toLocaleString('en-IN');
+    document.getElementById('custFeeOut').textContent = '৳' + cut.toLocaleString('en-IN') + ' / mo';
+    document.getElementById('yrSaveOut').textContent = '৳' + yr.toLocaleString('en-IN') + ' / yr';
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    drawSim();
+    calcFeeSavings();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<div class="fintech-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-black">Merchants, VIP Crypto Permissions &amp; License Quotas</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Grant <b>VIP Crypto</b> to specific users when Stealth VIP mode is active, assign plans, override limits, or log in as merchant.</p>
+    </div>
+    <form method="get" class="flex gap-2 text-xs">
+      <input type="text" name="q" value="{{ search_q }}" placeholder="Search store or email..." class="f-input px-3 py-1.5 w-52" />
+      <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">Search</button>
+    </form>
+  </div>
+
+  <div class="space-y-3">
+    {% for m in merchants %}
+    <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-black text-sm">{{ m.business_name }}</span>
+          <span class="text-[var(--ink-muted)] ml-1">({{ m.email }})</span>
+          <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold
+            {% if m.status == 'ACTIVE' %}bg-emerald-500/15 text-emerald-600
+            {% elif m.status == 'TRIAL' %}bg-blue-500/15 text-blue-600
+            {% else %}bg-rose-500/15 text-rose-600{% endif %}">{{ m.status }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- 1-Click Special VIP Crypto Permission Switch -->
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_vip_crypto" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl font-extrabold {% if m.can_use_crypto %}bg-emerald-600 text-white{% else %}btn-ghost{% endif %}">
+              {% if m.can_use_crypto %}★ VIP Crypto: ON{% else %}☆ Grant VIP Crypto{% endif %}
+            </button>
+          </form>
+
+          <!-- 1-Click Login as Merchant -->
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="impersonate" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">Login As</button>
+          </form>
+
+          <!-- Suspend / Activate -->
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_suspend" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold text-rose-500">
+              {% if m.status == 'SUSPENDED' %}Activate{% else %}Suspend{% endif %}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 pt-2 border-t border-[var(--line)] items-center">
+        <div class="md:col-span-4 text-[var(--ink-muted)]">
+          Plan: <b class="text-[var(--ink)]">{% if m.plan %}{{ m.plan.name }}{% else %}None{% endif %}</b> ({{ m.days_remaining }}d left · {{ m.tx_used_count }} Tx)
+        </div>
+
+        <form method="post" class="md:col-span-4 flex gap-1.5">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="assign_plan" />
+          <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+          <select name="plan_id" class="f-input flex-1 px-2 py-1">
+            {% for p in plans %}<option value="{{ p.id }}" {% if m.plan_id == p.id %}selected{% endif %}>{{ p.name }} (৳{{ p.price_bdt|floatformat:0 }})</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn-primary-cobalt px-2.5 py-1 rounded-lg font-bold">Assign</button>
+        </form>
+
+        <form method="post" class="md:col-span-4 flex gap-1.5">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_quotas" />
+          <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+          <input type="number" name="custom_max_brands" value="{{ m.custom_max_brands }}" placeholder="Brands" title="Custom Max Brands (0=Plan Default)" class="f-input w-16 px-2 py-1" />
+          <input type="number" name="custom_max_devices" value="{{ m.custom_max_devices }}" placeholder="Phones" title="Custom Max Devices (0=Plan Default)" class="f-input w-16 px-2 py-1" />
+          <input type="password" name="new_password" placeholder="Reset PW" class="f-input flex-1 px-2 py-1" />
+          <button type="submit" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">Save</button>
+        </form>
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-xs text-[var(--ink-muted)] py-6 text-center">No registered merchants yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

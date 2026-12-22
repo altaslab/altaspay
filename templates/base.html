@@ -1,0 +1,433 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ platform_cfg.site_name }} — Direct-to-Wallet Payment Automation{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/logo.jpg' %}" type="image/jpeg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  {% block extra_head %}{% endblock %}
+  <style>
+    :root {
+      --cobalt: #1348d6;
+      --azure: #0784f8;
+      --sapphire-deep: #0b193d;
+      --rose: #dc598b;
+      --coral: #f0826c;
+
+      --bg: #f5f8ff;
+      --card: #ffffff;
+      --card-muted: #f1f5fe;
+      --ink: #0a1530;
+      --ink-muted: #516182;
+      --ink-soft: #7b8ba8;
+      --line: #dbe4f5;
+      --line-strong: #b8caec;
+      --nav-bg: rgba(255, 255, 255, 0.88);
+      --shadow-card: 0 20px 46px -24px rgba(13, 35, 92, 0.14);
+      --shadow-float: 0 26px 60px -22px rgba(15, 42, 112, 0.22);
+      --input-bg: #f8faff;
+    }
+
+    [data-theme="dark"] {
+      --bg: #090e1c;
+      --card: #121c33;
+      --card-muted: #172442;
+      --ink: #f3f7ff;
+      --ink-muted: #9fb1d6;
+      --ink-soft: #6f83ad;
+      --line: #233357;
+      --line-strong: #355087;
+      --nav-bg: rgba(14, 22, 43, 0.88);
+      --shadow-card: 0 24px 55px -26px rgba(0, 0, 0, 0.65);
+      --shadow-float: 0 30px 70px -24px rgba(0, 0, 0, 0.78);
+      --input-bg: #0c1426;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      line-height: 1.58;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(45% 35% at 6% 3%, rgba(7, 132, 248, 0.08), transparent 72%),
+        radial-gradient(42% 32% at 94% 7%, rgba(220, 89, 139, 0.08), transparent 72%);
+    }
+
+    .fintech-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .fintech-card-hover:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-float);
+    }
+
+    .brand-grad-text {
+      background: linear-gradient(120deg, #1348d6 0%, #0784f8 48%, #dc598b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    [data-theme="dark"] .brand-grad-text {
+      background: linear-gradient(120deg, #4da6ff 0%, #38bdf8 45%, #f472b6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .btn-primary-cobalt {
+      background: linear-gradient(135deg, #1348d6 0%, #0784f8 100%);
+      color: #ffffff;
+      border: 0;
+      box-shadow: 0 12px 26px -10px rgba(19, 72, 214, 0.52);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-primary-cobalt:hover { transform: translateY(-1px); box-shadow: 0 16px 32px -10px rgba(19, 72, 214, 0.65); }
+
+    .btn-rose-accent {
+      background: linear-gradient(135deg, #dc598b 0%, #f0826c 100%);
+      color: #ffffff;
+      border: 0;
+      box-shadow: 0 12px 26px -10px rgba(220, 89, 139, 0.45);
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+    .btn-rose-accent:hover { transform: translateY(-1px); opacity: 0.96; }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .btn-ghost:hover { border-color: var(--azure); background: var(--card-muted); }
+
+    .f-input {
+      background: var(--input-bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 13px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .f-input:focus {
+      outline: none;
+      border-color: var(--azure);
+      box-shadow: 0 0 0 3px rgba(7, 132, 248, 0.15);
+    }
+
+    .eyebrow-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--cobalt);
+    }
+    [data-theme="dark"] .eyebrow-tag { color: #60a5fa; }
+
+    .sapphire-panel {
+      background: linear-gradient(145deg, #0a1636 0%, #13358c 58%, #1644ad 100%);
+      color: #f4f7ff;
+    }
+    .seg-active {
+      background: linear-gradient(135deg, #1348d6 0%, #0784f8 100%);
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 8px 20px -8px rgba(19, 72, 214, 0.55);
+    }
+
+    .rail-mask {
+      overflow: hidden;
+      -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+      mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    }
+    .rail-track-left { display: flex; gap: 14px; width: max-content; animation: scrollLeft 44s linear infinite; }
+    .rail-track-right { display: flex; gap: 14px; width: max-content; animation: scrollRight 48s linear infinite; }
+    .rail-mask:hover .rail-track-left, .rail-mask:hover .rail-track-right { animation-play-state: paused; }
+    @keyframes scrollLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes scrollRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+    .pay-tile {
+      display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 15px;
+      box-shadow: 0 6px 18px -12px rgba(13, 35, 92, 0.22); white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  {% if is_impersonating %}
+  <div class="bg-rose-600 text-white text-xs font-bold px-4 py-2 flex items-center justify-between">
+    <span>Viewing Merchant Dashboard as <u>{{ current_merchant.business_name }}</u> (Super Admin Impersonation Mode)</span>
+    <a href="{% url 'logout' %}" class="px-3 py-1 rounded-lg bg-white text-rose-700 font-extrabold">Return to Super Vault →</a>
+  </div>
+  {% endif %}
+
+  {% block announcement_bar %}
+  {% if platform_cfg.announcement_enabled %}
+  <div class="bg-[#0b193d] text-slate-100 text-xs border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-center gap-2 text-center">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+      <span data-en="{{ platform_cfg.announcement_en }}" data-bn="{{ platform_cfg.announcement_bn }}" class="lang-swap font-medium">
+        {{ platform_cfg.announcement_en }}
+      </span>
+    </div>
+  </div>
+  {% endif %}
+  {% endblock %}
+
+  {% block navbar %}
+  <header class="sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-xl" style="background: var(--nav-bg);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="{% url 'landing' %}" class="flex items-center gap-2.5">
+        <img src="{% static 'img/logo.jpg' %}" alt="{{ platform_cfg.site_name }}" class="w-9 h-9 rounded-xl object-cover shadow-md border border-blue-500/20" />
+        <div>
+          <div class="font-black text-lg tracking-tight leading-none">{{ platform_cfg.site_name }}</div>
+          <div class="text-[10px] text-[var(--ink-muted)] font-medium mt-0.5 lang-swap" data-en="Payment Automation Gateway" data-bn="পেমেন্ট অটোমেশন গেটওয়ে">Payment Automation Gateway</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-[var(--ink-muted)]">
+        <a href="{% url 'landing' %}#engine-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="Solutions" data-bn="সলিউশন">Solutions</a>
+        <a href="{% url 'landing' %}#calc-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="Fee Calculator" data-bn="সাশ্রয় হিসাব">Fee Calculator</a>
+        <a href="{% url 'pricing' %}" class="hover:text-[var(--ink)] transition lang-swap" data-en="Pricing" data-bn="প্রাইসিং">Pricing</a>
+        <a href="{% url 'docs' %}" class="hover:text-[var(--ink)] transition lang-swap" data-en="Developers" data-bn="ডেভেলপার API">Developers</a>
+        <a href="{% url 'landing' %}#faq-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="FAQ" data-bn="প্রশ্নোত্তর">FAQ</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="langBtn" onclick="toggleSiteLang()" class="btn-ghost text-xs font-bold px-2.5 py-1.5 rounded-xl">বাংলা</button>
+        <button type="button" onclick="toggleSiteTheme()" class="btn-ghost p-2 rounded-xl" aria-label="Toggle Theme">
+          <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
+        </button>
+        {% if current_merchant %}
+          <a href="{% url 'dashboard_overview' %}" class="btn-primary-cobalt text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+          </a>
+        {% else %}
+          <a href="{% url 'login' %}" class="hidden sm:inline-flex btn-ghost text-xs font-bold px-3.5 py-2 rounded-xl lang-swap" data-en="Log in" data-bn="লগইন">Log in</a>
+          <a href="{% url 'register' %}" class="btn-primary-cobalt text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1">
+            <span class="lang-swap" data-en="Start Free" data-bn="ফ্রি শুরু করুন">Start Free</span>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  {% endblock %}
+
+  {% if messages %}
+  <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-4 space-y-2">
+    {% for message in messages %}
+      <div class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold border flex items-center justify-between
+        {% if message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300
+        {% elif message.tags == 'success' %}bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300
+        {% else %}bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-sky-300{% endif %}">
+        <span>{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="flex-1">
+    {% block content %}{% endblock %}
+  </div>
+
+  {% block footer %}
+  <!-- SLIM, LOW-HEIGHT COMPACT STATIC FOOTER (No clutter, no gateway list) -->
+  <footer class="border-t border-[var(--line)] bg-[var(--card)] mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+      <div class="flex items-center gap-2.5">
+        <img src="{% static 'img/logo.jpg' %}" alt="{{ platform_cfg.site_name }}" class="w-6 h-6 rounded-md object-cover" />
+        <span class="font-extrabold text-[var(--ink)]">{{ platform_cfg.site_name }}</span>
+        <span>· © 2026 Non-Custodial Payment SaaS</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-medium">
+        <a href="{% url 'pricing' %}" class="hover:text-[var(--ink)]">Pricing</a>
+        <a href="{% url 'docs' %}" class="hover:text-[var(--ink)]">API Docs</a>
+        <a href="{% url 'legal_page' 'terms' %}" class="hover:text-[var(--ink)]">Terms</a>
+        <a href="{% url 'legal_page' 'privacy-policy' %}" class="hover:text-[var(--ink)]">Privacy</a>
+        <a href="{% url 'legal_page' 'refund-policy' %}" class="hover:text-[var(--ink)]">Refunds</a>
+        <a href="{% url 'legal_page' 'disclaimer' %}" class="hover:text-[var(--ink)]">Disclosure</a>
+        {% if platform_cfg.live_chat_enabled %}
+        <button type="button" onclick="toggleSupportDrawer(true)" class="text-blue-600 dark:text-sky-400 font-bold hover:underline">Live Support</button>
+        {% endif %}
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  {% if platform_cfg.live_chat_enabled %}
+  <!-- Floating Live Chat Button & Drawer -->
+  <button type="button" onclick="toggleSupportDrawer(true)" id="chatLauncherBtn"
+    class="fixed bottom-5 right-5 z-40 btn-primary-cobalt px-4 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-xl">
+    <i data-lucide="message-circle" class="w-4 h-4"></i>
+    <span class="lang-swap" data-en="Live Chat" data-bn="লাইভ চ্যাট">Live Chat</span>
+  </button>
+
+  <div id="supportChatDrawer" class="fixed bottom-5 right-5 z-50 hidden w-80 sm:w-96 fintech-card p-4 space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between pb-2 border-b border-[var(--line)]">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span class="font-extrabold text-xs">{{ platform_cfg.site_name }} Support Desk</span>
+      </div>
+      <button type="button" onclick="toggleSupportDrawer(false)" class="btn-ghost p-1 rounded-lg"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    </div>
+    <div id="liveChatFeed" class="space-y-2 max-h-56 overflow-y-auto text-xs pr-1">
+      <div class="text-[var(--ink-muted)] text-center py-4">Send a message—our desk replies right here.</div>
+    </div>
+    <form onsubmit="submitLiveChat(event)" class="flex gap-1.5">
+      <input type="text" id="liveChatInput" placeholder="Write your message..." class="f-input flex-1 px-3 py-2 text-xs" required />
+      <button type="submit" class="btn-primary-cobalt px-3.5 py-2 rounded-xl text-xs font-bold">Send</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if platform_cfg.third_party_widget_code %}
+    {{ platform_cfg.third_party_widget_code|safe }}
+  {% endif %}
+
+  <!-- Toast -->
+  <div id="siteToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl bg-[#0b193d] text-white flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="siteToastText">Done</span>
+  </div>
+
+  <script>
+    let siteLang = 'en';
+    let siteTheme = 'light';
+    let chatPollTimer = null;
+
+    function toast(msg) {
+      const box = document.getElementById('siteToast');
+      const tx = document.getElementById('siteToastText');
+      if (!box || !tx) return;
+      tx.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 2500);
+    }
+
+    function copyTextVal(val, msg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(() => toast(msg || 'Copied!'));
+          return;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(msg || 'Copied!');
+    }
+
+    function applyTheme(t) {
+      siteTheme = t;
+      document.documentElement.setAttribute('data-theme', t);
+      const ico = document.getElementById('themeIcon');
+      if (ico) ico.setAttribute('data-lucide', t === 'light' ? 'moon' : 'sun');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function toggleSiteTheme() {
+      const next = siteTheme === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem('alp_theme', next); } catch (e) {}
+      applyTheme(next);
+    }
+
+    function applyLang(l) {
+      siteLang = l;
+      const btn = document.getElementById('langBtn');
+      if (btn) btn.textContent = l === 'en' ? 'বাংলা' : 'EN';
+      document.querySelectorAll('.lang-swap').forEach(el => {
+        const txt = el.getAttribute('data-' + l);
+        if (txt) el.textContent = txt;
+      });
+    }
+
+    function toggleSiteLang() {
+      const next = siteLang === 'en' ? 'bn' : 'en';
+      try { localStorage.setItem('alp_lang', next); } catch (e) {}
+      applyLang(next);
+    }
+
+    async function loadLiveChat() {
+      try {
+        const r = await fetch('/api/chat');
+        const d = await r.json();
+        const feed = document.getElementById('liveChatFeed');
+        if (!feed || !d.ok) return;
+        if (!d.messages.length) return;
+        feed.innerHTML = d.messages.map(m => `
+          <div class="p-2.5 rounded-xl ${m.role === 'admin' ? 'bg-blue-600/15 border border-blue-500/30 mr-4' : 'bg-[var(--card-muted)] border border-[var(--line)] ml-4'}">
+            <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-0.5">
+              <b>${m.role === 'admin' ? 'Support Desk' : 'You'}</b><span>${m.time}</span>
+            </div>
+            <div>${m.body.replace(/</g, '&lt;')}</div>
+          </div>
+        `).join('');
+        feed.scrollTop = feed.scrollHeight;
+      } catch (e) {}
+    }
+
+    function toggleSupportDrawer(open) {
+      const dr = document.getElementById('supportChatDrawer');
+      if (!dr) return;
+      dr.classList.toggle('hidden', !open);
+      if (open) {
+        loadLiveChat();
+        if (!chatPollTimer) chatPollTimer = setInterval(loadLiveChat, 5000);
+      } else if (chatPollTimer) {
+        clearInterval(chatPollTimer);
+        chatPollTimer = null;
+      }
+    }
+
+    async function submitLiveChat(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('liveChatInput');
+      const body = (inp.value || '').trim();
+      if (!body) return;
+      inp.value = '';
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ body })
+      });
+      loadLiveChat();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const st = localStorage.getItem('alp_theme');
+        if (st === 'dark' || st === 'light') applyTheme(st);
+        const sl = localStorage.getItem('alp_lang');
+        if (sl === 'bn' || sl === 'en') applyLang(sl);
+      } catch (e) {}
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

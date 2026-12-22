@@ -1,0 +1,110 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<!-- 3-MODE DYNAMIC CRYPTO STEALTH MASTER SWITCH -->
+<div class="fintech-card p-6 space-y-4">
+  <div>
+    <span class="eyebrow-tag">Master Visibility Control</span>
+    <h2 class="text-lg font-black mt-2">Crypto &amp; Web3 Stealth Permission Mode</h2>
+    <p class="text-xs text-[var(--ink-muted)]">Switch to <b>Completely OFF</b> or <b>Stealth VIP Only</b> to erase every single mention of Crypto/USDT from the public website immediately.</p>
+  </div>
+
+  <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="set_crypto_mode" />
+
+    <button type="submit" name="crypto_mode" value="PUBLIC_ON"
+      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'PUBLIC_ON' %}border-emerald-500 bg-emerald-500/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
+      <div class="font-black text-sm flex items-center justify-between">
+        <span>1. Publicly ON</span>
+        {% if cfg.crypto_mode == 'PUBLIC_ON' %}<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">ACTIVE</span>{% endif %}
+      </div>
+      <p class="text-[var(--ink-muted)]">Crypto is visible on the landing page and available to all merchants.</p>
+    </button>
+
+    <button type="submit" name="crypto_mode" value="VIP_ONLY"
+      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'VIP_ONLY' %}border-blue-600 bg-blue-600/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
+      <div class="font-black text-sm flex items-center justify-between">
+        <span>2. Stealth VIP Only</span>
+        {% if cfg.crypto_mode == 'VIP_ONLY' %}<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">ACTIVE</span>{% endif %}
+      </div>
+      <p class="text-[var(--ink-muted)]">100% hidden on public site; enabled only for logged-in merchants granted VIP Crypto Permission.</p>
+    </button>
+
+    <button type="submit" name="crypto_mode" value="STEALTH_OFF"
+      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'STEALTH_OFF' %}border-rose-500 bg-rose-500/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
+      <div class="font-black text-sm flex items-center justify-between">
+        <span>3. Completely OFF</span>
+        {% if cfg.crypto_mode == 'STEALTH_OFF' %}<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]">ACTIVE</span>{% endif %}
+      </div>
+      <p class="text-[var(--ink-muted)]">Zero trace of crypto anywhere on the website, dashboards, or checkouts.</p>
+    </button>
+  </form>
+</div>
+
+<!-- ADD NEW CUSTOM PAYMENT GATEWAY -->
+<form method="post" class="fintech-card p-6 space-y-3 text-xs">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="add_gateway" />
+  <h3 class="font-black text-base">+ Add New Dynamic Payment Method</h3>
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+    <input type="text" name="code" placeholder="Code (e.g., mcahs)" required class="f-input px-3 py-2 font-mono" />
+    <input type="text" name="name" placeholder="Display Name (e.g., mCash)" required class="f-input px-3 py-2" />
+    <select name="category" class="f-input px-3 py-2 font-bold">
+      <option value="mfs">BD MFS</option>
+      <option value="bank">Bank / QR</option>
+      <option value="crypto">Crypto</option>
+    </select>
+    <input type="text" name="brand_color" value="#1348D6" placeholder="#HEX Color" class="f-input px-3 py-2 font-mono" />
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <input type="text" name="sms_senders" placeholder="SMS Senders (e.g., MCASH,16256)" class="f-input px-3 py-2 font-mono" />
+    <input type="text" name="custom_sms_regex" placeholder="Optional Regex (?P<amount>...) (?P<trx>...)" class="f-input px-3 py-2 font-mono" />
+    <button type="submit" class="btn-primary-cobalt py-2 rounded-xl font-extrabold">Add Payment Gateway</button>
+  </div>
+</form>
+
+<!-- EDIT EXISTING PAYMENT GATEWAYS -->
+<div class="fintech-card p-6 space-y-4">
+  <h3 class="font-black text-base">Manage All Payment Gateways ({{ gateways|length }})</h3>
+  <div class="space-y-3">
+    {% for gw in gateways %}
+    <details class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] text-xs">
+      <summary class="flex items-center justify-between cursor-pointer font-extrabold">
+        <span class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-md inline-flex items-center justify-center text-white text-[10px]" style="background:{{ gw.brand_color }}">{{ gw.name|slice:":2"|upper }}</span>
+          {{ gw.name }} <code class="text-[11px] font-mono text-[var(--ink-muted)]">({{ gw.code }} · {{ gw.category }})</code>
+        </span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] {% if gw.is_active %}bg-emerald-500/15 text-emerald-600{% else %}bg-rose-500/15 text-rose-600{% endif %}">
+          {% if gw.is_active %}ENABLED{% else %}DISABLED{% endif %}
+        </span>
+      </summary>
+
+      <div class="pt-4 mt-3 border-t border-[var(--line)] space-y-3">
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_gateway" />
+          <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
+          <input type="text" name="name" value="{{ gw.name }}" class="f-input px-3 py-1.5" />
+          <input type="text" name="brand_color" value="{{ gw.brand_color }}" class="f-input px-3 py-1.5 font-mono" />
+          <input type="text" name="badge_text" value="{{ gw.badge_text }}" class="f-input px-3 py-1.5" />
+          <input type="text" name="sms_senders" value="{{ gw.sms_senders }}" placeholder="SMS Sender IDs" class="f-input px-3 py-1.5 font-mono" />
+          <input type="text" name="custom_sms_regex" value="{{ gw.custom_sms_regex }}" placeholder="Custom SMS Regex (optional)" class="f-input px-3 py-1.5 font-mono sm:col-span-2" />
+          <input type="text" name="default_instructions" value="{{ gw.default_instructions }}" class="f-input px-3 py-1.5 sm:col-span-2" />
+          <button type="submit" class="btn-primary-cobalt py-1.5 rounded-xl font-bold">Save Changes</button>
+        </form>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="toggle_gateway" />
+          <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
+          <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">
+            {% if gw.is_active %}Disable {{ gw.name }}{% else %}Enable {{ gw.name }}{% endif %}
+          </button>
+        </form>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

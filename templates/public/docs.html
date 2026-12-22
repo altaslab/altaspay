@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Developer API Documentation — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-12">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
+    <div class="space-y-2">
+      <span class="eyebrow-tag">REST API &amp; Drop-In Compatibility</span>
+      <h1 class="text-3xl font-black">Developer Integration Guide</h1>
+      <p class="text-sm text-[var(--ink-muted)]">Connect any Python Telegram Bot, Django/Laravel website, WooCommerce store, or Android app using your Brand API Key (`ap_live_...`).</p>
+    </div>
+
+    <div class="fintech-card p-6 space-y-4">
+      <h2 class="text-lg font-black">1. Create Checkout Invoice (`POST {{ base_url }}/api/v1/invoices/create`)</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Also compatible with UddoktaPay drop-in endpoint `POST {{ base_url }}/api/checkout-v2` using header `RT-UDDOKTAPAY-API-KEY`.</p>
+      <pre class="p-4 rounded-2xl bg-[#0a142d] text-emerald-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/create \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: ap_live_your_brand_api_key" \
+  -d '{
+    "amount": 610,
+    "currency": "BDT",
+    "order_id": "ORD-9001",
+    "product_name": "Store Balance Topup",
+    "full_name": "Customer Name",
+    "webhook_url": "https://yoursite.com/api/webhook",
+    "redirect_url": "https://yoursite.com/payment/success"
+  }'</pre>
+    </div>
+
+    <div class="fintech-card p-6 space-y-4">
+      <h2 class="text-lg font-black">2. Verify Payment Status (`POST {{ base_url }}/api/v1/invoices/verify`)</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Also compatible with `POST {{ base_url }}/api/verify-payment`.</p>
+      <pre class="p-4 rounded-2xl bg-[#0a142d] text-cyan-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/verify \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: ap_live_your_brand_api_key" \
+  -d '{"invoice_id": "INV-8F29A10B"}'</pre>
+    </div>
+
+    <div class="fintech-card p-6 space-y-4">
+      <h2 class="text-lg font-black">3. Android SMS Bridge Endpoint (`POST {{ base_url }}/api/v1/sms/incoming`)</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Pre-configured inside the companion <b>AltaslabPay SMS Bridge</b> Android app. Set Server URL to `{{ base_url }}` and paste your `ALP-...` Device Key.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

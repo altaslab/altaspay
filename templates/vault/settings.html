@@ -1,0 +1,57 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<form method="post" class="fintech-card p-6 space-y-4 text-xs">
+  {% csrf_token %}
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
+    <h2 class="font-black text-base">Platform Announcement, Alerts &amp; Controls</h2>
+    <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-extrabold">Save Settings</button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div>
+      <label class="block font-bold mb-1">Platform Brand Name</label>
+      <input type="text" name="site_name" value="{{ cfg.site_name }}" class="f-input w-full px-3 py-2 font-bold" />
+    </div>
+    <label class="flex items-center gap-2 pt-5 font-bold cursor-pointer">
+      <input type="checkbox" name="allow_registration" {% if cfg.allow_registration %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
+      Allow Public Merchant Signups
+    </label>
+    <label class="flex items-center gap-2 pt-5 font-bold cursor-pointer">
+      <input type="checkbox" name="live_chat_enabled" {% if cfg.live_chat_enabled %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
+      Enable Built-in Live Support Chat
+    </label>
+  </div>
+
+  <div class="space-y-2 pt-2">
+    <label class="flex items-center gap-2 font-bold cursor-pointer">
+      <input type="checkbox" name="announcement_enabled" {% if cfg.announcement_enabled %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
+      Show Top Promo Announcement Bar
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="block text-[var(--ink-muted)] mb-1">Announcement (English)</label><input type="text" name="announcement_en" value="{{ cfg.announcement_en }}" class="f-input w-full px-3 py-2" /></div>
+      <div><label class="block text-[var(--ink-muted)] mb-1">Announcement (বাংলা)</label><input type="text" name="announcement_bn" value="{{ cfg.announcement_bn }}" class="f-input w-full px-3 py-2" /></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+    <div><label class="block font-bold mb-1">Owner Telegram Alert Bot Token</label><input type="text" name="telegram_bot_token" value="{{ cfg.telegram_bot_token }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Owner Telegram Chat ID</label><input type="text" name="telegram_chat_id" value="{{ cfg.telegram_chat_id }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+  </div>
+
+  <div>
+    <label class="block font-bold mb-1">Optional 3rd-Party Chat Script (Tawk.to / Crisp HTML)</label>
+    <textarea name="third_party_widget_code" rows="3" class="f-input w-full p-3 font-mono">{{ cfg.third_party_widget_code }}</textarea>
+  </div>
+</form>
+
+<div class="fintech-card p-6 flex flex-wrap items-center justify-between gap-3 text-xs">
+  <div>
+    <h3 class="font-black text-base">1-Click Database Backup</h3>
+    <p class="text-[var(--ink-muted)]">Download a complete snapshot of your SQLite database anytime.</p>
+  </div>
+  <a href="{% url 'vault_backup_db' %}" class="btn-ghost px-4 py-2.5 rounded-xl font-extrabold flex items-center gap-2">
+    <i data-lucide="database" class="w-4 h-4"></i> Download SQLite Backup
+  </a>
+</div>
+{% endblock %}

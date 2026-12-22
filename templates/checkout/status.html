@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Payment {{ outcome|title }} — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-16">
+  <div class="max-w-md mx-auto px-4">
+    <div class="fintech-card p-8 text-center space-y-4">
+      {% if outcome == 'success' %}
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-600 mx-auto flex items-center justify-center text-3xl font-black">✓</div>
+        <h1 class="text-2xl font-black text-emerald-600">Payment Verified!</h1>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Invoice <b>{{ invoice.invoice_id }}</b> (৳{{ invoice.amount_bdt }}) is confirmed PAID.</p>
+      {% elif outcome == 'cancel' %}
+        <div class="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-600 mx-auto flex items-center justify-center text-3xl font-black">✕</div>
+        <h1 class="text-2xl font-black text-amber-600">Checkout Cancelled</h1>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Invoice <b>{{ invoice.invoice_id }}</b> was cancelled.</p>
+      {% else %}
+        <div class="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-600 mx-auto flex items-center justify-center text-3xl font-black">!</div>
+        <h1 class="text-2xl font-black text-rose-600">Verification Failed</h1>
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Please double-check your payment TrxID or contact the store.</p>
+      {% endif %}
+
+      <div class="pt-3 flex justify-center gap-3">
+        {% if outcome == 'success' and invoice.redirect_url %}
+          <a href="{{ invoice.redirect_url }}" class="btn-primary-cobalt px-5 py-2.5 rounded-xl text-xs font-bold">Continue to Merchant →</a>
+        {% else %}
+          <a href="{% url 'checkout_pay' invoice.invoice_id %}" class="btn-ghost px-5 py-2.5 rounded-xl text-xs font-bold">View Invoice</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

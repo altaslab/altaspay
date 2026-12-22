@@ -1,0 +1,258 @@
+"""
+Idempotent database seeder for PlatformConfig, PaymentMethodCatalog, and SubscriptionPlan.
+"""
+from decimal import Decimal
+from django.conf import settings
+from django.db.utils import OperationalError, ProgrammingError
+from .models import PlatformConfig, PaymentMethodCatalog, SubscriptionPlan
+
+_SEEDED = False
+
+DEFAULT_METHODS = [
+    {
+        "code": "bkash",
+        "name": "bKash",
+        "category": "mfs",
+        "brand_color": "#E2136E",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "Personal / Agent / Merchant",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "BKASH,16247",
+        "default_instructions": "Send exact BDT via bKash App (Send Money or Payment) to the number shown above, then enter the TrxID below.",
+        "sort_order": 1,
+    },
+    {
+        "code": "nagad",
+        "name": "Nagad",
+        "category": "mfs",
+        "brand_color": "#F26B21",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "Personal / Merchant",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "NAGAD,16167",
+        "default_instructions": "Send exact BDT via Nagad App to the number above and submit your 8-character Nagad TxnID.",
+        "sort_order": 2,
+    },
+    {
+        "code": "rocket",
+        "name": "Rocket",
+        "category": "mfs",
+        "brand_color": "#8C3494",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "DBBL Mobile Banking",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "16216,ROCKET,DBBL",
+        "default_instructions": "Send exact BDT via Rocket (*322# or App) to the number above and paste the Rocket TxnId.",
+        "sort_order": 3,
+    },
+    {
+        "code": "upay",
+        "name": "Upay",
+        "category": "mfs",
+        "brand_color": "#0072BC",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "UCB Fintech Wallet",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "UPAY,16268",
+        "default_instructions": "Send exact BDT via Upay App and enter your TrxID below for instant verification.",
+        "sort_order": 4,
+    },
+    {
+        "code": "cellfin",
+        "name": "CellFin",
+        "category": "mfs",
+        "brand_color": "#007A3D",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "Islami Bank Digital Wallet",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "CELLFIN,IBBL,16259",
+        "default_instructions": "Transfer exact BDT via IBBL CellFin to the merchant wallet and submit the SMS reference ID.",
+        "sort_order": 5,
+    },
+    {
+        "code": "tap",
+        "name": "tap / OK Wallet",
+        "category": "mfs",
+        "brand_color": "#E4002B",
+        "badge_text": "SMS Bridge Auto",
+        "subtitle": "Instant Digital MFS",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "TAP,OKWALLET",
+        "default_instructions": "Send exact BDT via tap or OK Wallet and enter the transaction reference ID.",
+        "sort_order": 6,
+    },
+    {
+        "code": "banglaqr",
+        "name": "Bangla QR",
+        "category": "bank",
+        "brand_color": "#C81E1E",
+        "badge_text": "QR + SMS Auto",
+        "subtitle": "National QR Standard",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "BANGLAQR,NPSB,BANK",
+        "default_instructions": "Scan the merchant Bangla QR from your banking app and enter the payment reference ID.",
+        "sort_order": 7,
+    },
+    {
+        "code": "bank",
+        "name": "NPSB / Bank Transfer",
+        "category": "bank",
+        "brand_color": "#1D4ED8",
+        "badge_text": "Bank SMS / Verify",
+        "subtitle": "Islami / BRAC / City / DBBL",
+        "currency_mode": "BDT",
+        "is_crypto": False,
+        "is_onchain_rpc": False,
+        "sms_senders": "IBBL,BRAC,CITY,DBBL,EBL,MTB,NPSB,BANK",
+        "default_instructions": "Make an instant NPSB bank transfer and enter your bank reference or sender account last 4 digits.",
+        "sort_order": 8,
+    },
+    {
+        "code": "usdt_trc20",
+        "name": "USDT (TRC20)",
+        "category": "crypto",
+        "brand_color": "#26A17B",
+        "badge_text": "100% TronGrid Auto",
+        "subtitle": "TRON Network",
+        "currency_mode": "USD",
+        "is_crypto": True,
+        "is_onchain_rpc": True,
+        "sms_senders": "",
+        "default_instructions": "Send exact USDT via TRON (TRC20) network and submit your 64-character Transaction Hash (TxHash).",
+        "sort_order": 9,
+    },
+    {
+        "code": "usdt_bep20",
+        "name": "USDT (BEP20)",
+        "category": "crypto",
+        "brand_color": "#D99B00",
+        "badge_text": "100% BSC RPC Auto",
+        "subtitle": "BNB Smart Chain",
+        "currency_mode": "USD",
+        "is_crypto": True,
+        "is_onchain_rpc": True,
+        "sms_senders": "",
+        "default_instructions": "Send exact USDT via BNB Smart Chain (BEP20) and paste your 0x... Transaction Hash (TxHash).",
+        "sort_order": 10,
+    },
+    {
+        "code": "usdt_polygon",
+        "name": "USDT (Polygon)",
+        "category": "crypto",
+        "brand_color": "#8247E5",
+        "badge_text": "100% Polygon RPC",
+        "subtitle": "Polygon POS Network",
+        "currency_mode": "USD",
+        "is_crypto": True,
+        "is_onchain_rpc": True,
+        "sms_senders": "",
+        "default_instructions": "Send exact USDT via Polygon POS network and paste your 0x... Transaction Hash (TxHash).",
+        "sort_order": 11,
+    },
+    {
+        "code": "binance_pay",
+        "name": "Binance Pay UID",
+        "category": "crypto",
+        "brand_color": "#CA8A04",
+        "badge_text": "Dashboard Approval",
+        "subtitle": "Internal Zero-Fee UID",
+        "currency_mode": "USD",
+        "is_crypto": True,
+        "is_onchain_rpc": False,
+        "sms_senders": "",
+        "default_instructions": "Send exact USDT via Binance Pay to the UID shown above and submit your Binance Order ID.",
+        "sort_order": 12,
+    },
+]
+
+DEFAULT_PLANS = [
+    {
+        "slug": "free-trial",
+        "name": "3-Day Free Trial",
+        "price_bdt": Decimal("0.00"),
+        "duration_days": 3,
+        "period_label": "3 Days",
+        "max_brands": 1,
+        "max_devices": 1,
+        "max_tx": 50,
+        "is_trial": True,
+        "is_popular": False,
+        "sort_order": 1,
+    },
+    {
+        "slug": "starter-1m",
+        "name": "Starter Monthly",
+        "price_bdt": Decimal("150.00"),
+        "duration_days": 30,
+        "period_label": "1 Month",
+        "max_brands": 2,
+        "max_devices": 2,
+        "max_tx": 0,
+        "is_trial": False,
+        "is_popular": False,
+        "sort_order": 2,
+    },
+    {
+        "slug": "growth-6m",
+        "name": "Growth 6-Months",
+        "price_bdt": Decimal("750.00"),
+        "duration_days": 180,
+        "period_label": "6 Months",
+        "max_brands": 5,
+        "max_devices": 5,
+        "max_tx": 0,
+        "is_trial": False,
+        "is_popular": True,
+        "sort_order": 3,
+    },
+    {
+        "slug": "enterprise-12m",
+        "name": "Enterprise Yearly",
+        "price_bdt": Decimal("1500.00"),
+        "duration_days": 365,
+        "period_label": "12 Months",
+        "max_brands": 9999,
+        "max_devices": 9999,
+        "max_tx": 0,
+        "is_trial": False,
+        "is_popular": False,
+        "sort_order": 4,
+    },
+]
+
+
+def ensure_seeded() -> PlatformConfig:
+    global _SEEDED
+    try:
+        cfg, _ = PlatformConfig.objects.get_or_create(
+            singleton_id=1,
+            defaults={
+                "crypto_mode": PlatformConfig.CRYPTO_PUBLIC_ON,
+                "owner_sms_bridge_key": getattr(settings, "DEFAULT_OWNER_BRIDGE_KEY", "ALP-OWNER-VAULT-KEY"),
+            },
+        )
+        if not _SEEDED:
+            if not PaymentMethodCatalog.objects.exists():
+                for item in DEFAULT_METHODS:
+                    PaymentMethodCatalog.objects.get_or_create(code=item["code"], defaults=item)
+            if not SubscriptionPlan.objects.exists():
+                for p in DEFAULT_PLANS:
+                    SubscriptionPlan.objects.get_or_create(slug=p["slug"], defaults=p)
+            _SEEDED = True
+        return cfg
+    except (OperationalError, ProgrammingError):
+        return PlatformConfig(crypto_mode=PlatformConfig.CRYPTO_PUBLIC_ON)

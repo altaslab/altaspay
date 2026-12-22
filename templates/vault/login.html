@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Super Vault Access — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-16">
+  <div class="max-w-md mx-auto px-4">
+    <div class="fintech-card p-8 space-y-5">
+      <div class="flex items-center gap-3">
+        <img src="{% static 'img/logo.jpg' %}" alt="Vault" class="w-11 h-11 rounded-xl object-cover shadow" />
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-pink-600">Unlinked Owner Console</span>
+          <h1 class="text-xl font-black">Super Vault Authentication</h1>
+        </div>
+      </div>
+
+      <form method="post" class="space-y-4 text-xs sm:text-sm">
+        {% csrf_token %}
+        <div>
+          <label class="block font-bold mb-1">Owner Username</label>
+          <input type="text" name="username" required class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Owner Password</label>
+          <input type="password" name="password" required class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-extrabold">Unlock Super Vault →</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

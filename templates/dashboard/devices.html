@@ -1,0 +1,98 @@
+{% extends "dashboard/layout.html" %}
+
+{% block dash_content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <div class="lg:col-span-6 fintech-card p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-black text-base">Paired Android SMS Bridge Phones</h2>
+      <span class="text-[11px] font-bold text-blue-600">{{ devices|length }} / {% if current_merchant.effective_max_devices >= 999 %}∞{% else %}{{ current_merchant.effective_max_devices }}{% endif %} Used</span>
+    </div>
+    <p class="text-xs text-[var(--ink-muted)]">Open the <b>AltaslabPay SMS Bridge</b> Android app on your SIM phone, set Server URL to <code class="font-mono text-blue-600">{{ request.scheme }}://{{ request.get_host }}</code>, and paste your Device Key below.</p>
+
+    <div class="space-y-2.5">
+      {% for dev in devices %}
+      <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold">{{ dev.device_name }}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if dev.is_online %}bg-emerald-500/15 text-emerald-600{% else %}bg-slate-500/15 text-[var(--ink-muted)]{% endif %}">
+            {% if dev.is_online %}● ONLINE ({{ dev.last_battery }}% Battery){% else %}○ Waiting for App Ping{% endif %}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <code class="font-mono font-bold text-blue-600 dark:text-sky-400">{{ dev.device_key }}</code>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="copyTextVal('{{ dev.device_key }}', 'Device Key copied!')" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">Copy</button>
+            <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="rotate_key" /><input type="hidden" name="device_id" value="{{ dev.id }}" /><button type="submit" class="btn-ghost px-2 py-1 rounded-lg text-[11px]">Rotate</button></form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <form method="post" class="flex gap-2 pt-2 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_device" />
+      <input type="text" name="device_name" placeholder="Second SIM Phone Name..." required class="f-input flex-1 px-3 py-2" />
+      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-bold">+ Pair Phone</button>
+    </form>
+  </div>
+
+  <!-- Sandbox SMS Simulator -->
+  <div class="lg:col-span-6 fintech-card p-6 space-y-4">
+    <h2 class="font-black text-base">Sandbox Incoming SMS Simulator</h2>
+    <p class="text-xs text-[var(--ink-muted)]">Test automatic two-way TrxID matching right from your browser without sending a real mobile payment.</p>
+    <form method="post" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="simulate_sms" />
+      <div>
+        <label class="block font-bold mb-1">SMS Sender ID</label>
+        <select name="sender" class="f-input w-full px-3 py-2 font-bold">
+          <option value="bKash">bKash</option>
+          <option value="NAGAD">NAGAD</option>
+          <option value="16216">16216 (Rocket)</option>
+          <option value="upay">upay</option>
+          <option value="IBBL">IBBL / Bank</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Sample Payment SMS Text</label>
+        <textarea name="message" rows="3" class="f-input w-full p-3 font-mono">You have received Tk 610.00 from 01712000000. Fee Tk 0.00. TrxID BKS94M82QX at 22/12/2026 19:30</textarea>
+      </div>
+      <button type="submit" class="btn-rose-accent w-full py-2.5 rounded-xl font-extrabold">Simulate Incoming SMS Webhook →</button>
+    </form>
+  </div>
+</div>
+
+<div class="fintech-card p-6 space-y-3">
+  <h3 class="font-black text-base">Real-Time Incoming SMS Logs</h3>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead>
+        <tr class="border-b border-[var(--line)] text-[var(--ink-muted)]">
+          <th class="py-2 pr-3">Sender</th>
+          <th class="py-2 pr-3">Parsed Amount</th>
+          <th class="py-2 pr-3">TrxID</th>
+          <th class="py-2 pr-3">Match Status</th>
+          <th class="py-2">Raw SMS</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for s in sms_logs %}
+        <tr>
+          <td class="py-2.5 pr-3 font-extrabold">{{ s.sender }}</td>
+          <td class="py-2.5 pr-3 font-bold">৳{{ s.parsed_amount }}</td>
+          <td class="py-2.5 pr-3 font-mono text-blue-600">{{ s.parsed_trx_id }}</td>
+          <td class="py-2.5 pr-3">
+            {% if s.is_claimed %}<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold">Matched {{ s.matched_invoice_id }}</span>
+            {% else %}<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold">Unclaimed Queue</span>{% endif %}
+          </td>
+          <td class="py-2.5 font-mono text-[11px] text-[var(--ink-muted)]">{{ s.raw_message|truncatechars:65 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="py-6 text-center text-[var(--ink-muted)]">No incoming SMS logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

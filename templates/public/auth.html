@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if auth_mode == 'register' %}Create Free Merchant Account{% else %}Merchant Sign In{% endif %} — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-12 sm:py-16">
+  <div class="max-w-md mx-auto px-4">
+    <div class="fintech-card p-6 sm:p-8 space-y-5">
+      <div class="flex items-center gap-3">
+        <img src="{% static 'img/logo.jpg' %}" alt="Logo" class="w-11 h-11 rounded-xl object-cover shadow" />
+        <div>
+          <h1 class="text-xl font-black">{% if auth_mode == 'register' %}Start 3-Day Free Trial{% else %}Merchant Sign In{% endif %}</h1>
+          <p class="text-xs text-[var(--ink-muted)]">{% if auth_mode == 'register' %}Instant access · Zero paperwork · 0% Commission{% else %}Manage your brands, wallets &amp; SMS Bridge{% endif %}</p>
+        </div>
+      </div>
+
+      <form method="post" class="space-y-4 text-xs sm:text-sm">
+        {% csrf_token %}
+        {% if auth_mode == 'register' %}
+        <div>
+          <label class="block font-bold mb-1">Business / Store Name</label>
+          <input type="text" name="business_name" required placeholder="e.g., Royal Digital Store" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        {% endif %}
+        <div>
+          <label class="block font-bold mb-1">Email Address</label>
+          <input type="email" name="email" required placeholder="merchant@yourdomain.com" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Password</label>
+          <input type="password" name="password" required minlength="6" placeholder="••••••••" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-bold text-sm">
+          {% if auth_mode == 'register' %}Create Account &amp; Open Dashboard →{% else %}Sign In to Dashboard →{% endif %}
+        </button>
+      </form>
+
+      <div class="text-center text-xs text-[var(--ink-muted)] pt-2 border-t border-[var(--line)]">
+        {% if auth_mode == 'register' %}
+          Already have a merchant account? <a href="{% url 'login' %}" class="text-blue-600 font-bold hover:underline">Sign in</a>
+        {% else %}
+          New to {{ platform_cfg.site_name }}? <a href="{% url 'register' %}" class="text-blue-600 font-bold hover:underline">Start 3-Day Free Trial</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Merchant Dashboard — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <!-- Sidebar -->
+  <aside class="lg:col-span-3 fintech-card p-4 space-y-1.5">
+    <div class="px-3 py-2.5 border-b border-[var(--line)] mb-2">
+      <div class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-sky-400">Merchant Workspace</div>
+      <div class="font-black text-sm truncate">{{ current_merchant.business_name }}</div>
+      <div class="text-[11px] text-[var(--ink-muted)] mt-0.5">
+        {% if current_merchant.plan %}{{ current_merchant.plan.name }}{% else %}Starter{% endif %}
+        · {{ current_merchant.days_remaining }}d left
+      </div>
+      {% if merchant_can_crypto and platform_cfg.crypto_mode == 'VIP_ONLY' %}
+        <span class="inline-block mt-1.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600">★ VIP Crypto Enabled</span>
+      {% endif %}
+    </div>
+
+    <a href="{% url 'dashboard_overview' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'overview' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Overview &amp; Analytics
+    </a>
+    <a href="{% url 'dashboard_brands' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'brands' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="wallet" class="w-4 h-4"></i> Brands &amp; Wallets
+    </a>
+    <a href="{% url 'dashboard_devices' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'devices' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="smartphone" class="w-4 h-4"></i> Android SMS Bridge
+    </a>
+    <a href="{% url 'dashboard_invoices' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'invoices' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="receipt" class="w-4 h-4"></i> Invoices &amp; Links
+    </a>
+    <a href="{% url 'dashboard_developers' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'developers' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="webhook" class="w-4 h-4"></i> API, Webhooks &amp; Alerts
+    </a>
+    <a href="{% url 'dashboard_billing' %}" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 {% if active_nav == 'billing' %}seg-active{% else %}btn-ghost{% endif %}">
+      <i data-lucide="credit-card" class="w-4 h-4"></i> Plan Upgrade &amp; Account
+    </a>
+
+    <div class="pt-2 mt-2 border-t border-[var(--line)]">
+      <a href="{% url 'logout' %}" class="w-full px-3.5 py-2 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-500/10 flex items-center gap-2">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="lg:col-span-9 space-y-5">
+    {% block dash_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

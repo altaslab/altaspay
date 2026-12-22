@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Pricing Plans — {{ platform_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<section class="py-12 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+    <div class="text-center max-w-2xl mx-auto space-y-3">
+      <span class="eyebrow-tag">0% Transaction Commission</span>
+      <h1 class="text-3xl sm:text-4xl font-black">Flat SaaS Subscriptions</h1>
+      <p class="text-sm sm:text-base text-[var(--ink-muted)]">Every plan includes 100% direct-to-wallet settlement, Android SMS Bridge APK access, REST &amp; UddoktaPay-compatible APIs, and instant HMAC webhooks.</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {% for plan in plans %}
+      <div class="{% if plan.is_popular %}sapphire-panel rounded-[24px] p-6 shadow-2xl flex flex-col justify-between space-y-5{% else %}fintech-card p-6 flex flex-col justify-between space-y-5{% endif %}">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-base">{{ plan.name }}</span>
+            {% if plan.is_popular %}<span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-cyan-400 text-slate-950">Most Popular</span>{% endif %}
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-3xl font-black">{% if plan.price_bdt == 0 %}Free{% else %}৳{{ plan.price_bdt|floatformat:0 }}{% endif %}</span>
+            <span class="text-xs {% if plan.is_popular %}text-slate-300{% else %}text-[var(--ink-muted)]{% endif %}">/ {{ plan.period_label }}</span>
+          </div>
+          <ul class="space-y-2 pt-3 border-t {% if plan.is_popular %}border-white/15 text-slate-100{% else %}border-[var(--line)] text-[var(--ink-muted)]{% endif %} text-xs sm:text-sm font-medium">
+            <li>✓ {% if plan.max_brands >= 999 %}Unlimited{% else %}{{ plan.max_brands }}{% endif %} Store Brand(s)</li>
+            <li>✓ {% if plan.max_devices >= 999 %}Unlimited{% else %}{{ plan.max_devices }}{% endif %} Android Bridge Device(s)</li>
+            <li>✓ {% if plan.max_tx == 0 %}Unlimited 0% Fee Transactions{% else %}Up to {{ plan.max_tx }} Auto Tx{% endif %}</li>
+            <li>✓ {% if show_public_crypto %}BD MFS, Banks &amp; On-Chain USDT{% else %}BD MFS, Bangla QR &amp; Banks{% endif %}</li>
+          </ul>
+        </div>
+        <a href="{% if current_merchant %}{% url 'dashboard_billing' %}{% else %}{% url 'register' %}{% endif %}"
+           class="w-full py-3 rounded-xl font-bold text-xs sm:text-sm text-center block {% if plan.is_popular %}bg-white text-slate-950{% else %}btn-primary-cobalt{% endif %}">
+          {% if plan.is_trial %}Activate Free Trial{% else %}Choose {{ plan.name }}{% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
