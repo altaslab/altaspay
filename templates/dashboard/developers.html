@@ -1,69 +1,112 @@
 {% extends "dashboard/layout.html" %}
 
 {% block dash_content %}
-<div class="space-y-5">
-  {% for b in brands %}
-  <div class="fintech-card p-6 space-y-4 text-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
-      <div>
-        <h2 class="font-black text-base">{{ b.name }} — API Credentials &amp; Webhooks</h2>
-        <p class="text-[var(--ink-muted)]">Compatible with both `X-API-Key` and UddoktaPay `RT-UDDOKTAPAY-API-KEY` headers.</p>
-      </div>
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="rotate_api_key" /><input type="hidden" name="brand_id" value="{{ b.id }}" /><button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold text-rose-500">Rotate Keys</button></form>
+<!-- 1. Developer Sandbox / Test Mode Card -->
+<div class="fintech-card p-5 space-y-4 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Zero-Money Testing</span>
+      <h1 class="text-base font-black">Developer Sandbox &amp; Mock Checkout Simulator</h1>
+      <p class="text-[var(--ink-muted)]">Use your <code class="inline-code">ap_test_...</code> API key or launch a test checkout below to verify full webhook delivery without real money.</p>
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex items-center justify-between gap-2">
-        <div class="min-w-0"><div class="text-[10px] text-[var(--ink-muted)]">API Key</div><code class="font-mono font-bold text-blue-600 truncate block">{{ b.api_key }}</code></div>
-        <button type="button" onclick="copyTextVal('{{ b.api_key }}', 'API Key copied!')" class="btn-ghost px-2.5 py-1 rounded-lg font-bold shrink-0">Copy</button>
-      </div>
-      <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex items-center justify-between gap-2">
-        <div class="min-w-0"><div class="text-[10px] text-[var(--ink-muted)]">HMAC Webhook Secret</div><code class="font-mono font-bold text-pink-600 truncate block">{{ b.webhook_secret }}</code></div>
-        <button type="button" onclick="copyTextVal('{{ b.webhook_secret }}', 'Webhook Secret copied!')" class="btn-ghost px-2.5 py-1 rounded-lg font-bold shrink-0">Copy</button>
-      </div>
+    {% if can_manage_workspace %}
+    <div class="flex flex-wrap gap-2">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="toggle_sandbox" />
+        <button type="submit" class="px-4 py-2 rounded-xl font-extrabold {% if current_merchant.sandbox_mode %}bg-amber-600 text-white{% else %}btn-ghost{% endif %}">
+          {% if current_merchant.sandbox_mode %}🧪 Sandbox Mode: ON{% else %}Enable Global Sandbox Mode{% endif %}
+        </button>
+      </form>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_sandbox_invoice" />
+        <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">⚡ Launch Sandbox Checkout →</button>
+      </form>
     </div>
-
-    <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="save_webhook" />
-      <input type="hidden" name="brand_id" value="{{ b.id }}" />
-      <div><label class="block font-bold mb-1">Default Webhook / IPN URL</label><input type="url" name="webhook_url" value="{{ b.webhook_url }}" placeholder="https://yoursite.com/webhook" class="f-input w-full px-3 py-2" /></div>
-      <div><label class="block font-bold mb-1">Default Success Redirect</label><input type="url" name="success_url" value="{{ b.success_url }}" placeholder="https://yoursite.com/success" class="f-input w-full px-3 py-2" /></div>
-      <div class="flex items-end"><button type="submit" class="btn-primary-cobalt w-full py-2 rounded-xl font-bold">Save Brand Endpoints</button></div>
-    </form>
+    {% endif %}
   </div>
-  {% endfor %}
+</div>
 
-  <!-- Telegram Order Alerts -->
-  <form method="post" class="fintech-card p-6 space-y-3 text-xs">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="save_telegram" />
-    <h3 class="font-black text-base">Instant Telegram Payment Notifications</h3>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div><label class="block font-bold mb-1">Telegram Bot Token</label><input type="text" name="telegram_bot_token" value="{{ current_merchant.telegram_bot_token }}" placeholder="123456:ABC-DEF..." class="f-input w-full px-3 py-2 font-mono" /></div>
-      <div><label class="block font-bold mb-1">Admin Telegram Chat ID</label><input type="text" name="telegram_chat_id" value="{{ current_merchant.telegram_chat_id }}" placeholder="e.g., 591234567" class="f-input w-full px-3 py-2 font-mono" /></div>
-      <div class="flex items-end"><button type="submit" class="btn-primary-cobalt w-full py-2 rounded-xl font-bold">Save Telegram Alert</button></div>
+<!-- 2. Multi-Channel Notifications (Email, Telegram Bot, Discord Webhook, Browser Push) -->
+<form method="post" class="fintech-card p-5 space-y-4 text-xs">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save_notifications" />
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-base font-black">Multi-Channel Instant Payment &amp; Anomaly Alerts</h2>
+      <p class="text-[var(--ink-muted)]">Get notified via Dynamic Email, Telegram Bot, Discord Webhook, and Browser Alerts.</p>
     </div>
-  </form>
+  </div>
 
-  <!-- Webhook Delivery Logs & 1-Click Retry -->
-  <div class="fintech-card p-6 space-y-3 text-xs">
-    <h3 class="font-black text-base">Outbound Webhook Delivery Logs</h3>
-    <div class="space-y-2">
-      {% for inv in webhook_logs %}
-      <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span class="font-extrabold">{{ inv.invoice_id }}</span> · ৳{{ inv.amount_bdt }}
-          <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold {% if inv.webhook_delivered %}bg-emerald-500/15 text-emerald-600{% else %}bg-amber-500/15 text-amber-600{% endif %}">
-            {% if inv.webhook_delivered %}HTTP {{ inv.webhook_http_code }} OK{% else %}HTTP {{ inv.webhook_http_code }} ({{ inv.webhook_attempts }} tries){% endif %}
-          </span>
-        </div>
-        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="retry_webhook" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="btn-ghost px-3 py-1 rounded-lg font-bold">↻ Retry Webhook</button></form>
-      </div>
-      {% empty %}
-      <p class="text-[var(--ink-muted)]">Paid order webhook logs will appear here.</p>
-      {% endfor %}
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <input type="text" name="telegram_bot_token" value="{{ current_merchant.telegram_bot_token }}" placeholder="Telegram Bot Token (123456:ABC...)" class="f-input px-3 py-2 font-mono" />
+    <input type="text" name="telegram_chat_id" value="{{ current_merchant.telegram_chat_id }}" placeholder="Telegram Chat ID" class="f-input px-3 py-2 font-mono" />
+    <input type="url" name="discord_webhook_url" value="{{ current_merchant.discord_webhook_url }}" placeholder="https://discord.com/api/webhooks/..." class="f-input px-3 py-2 font-mono" />
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+    <div class="flex flex-wrap gap-4 font-bold">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" name="email_alerts_enabled" {% if current_merchant.email_alerts_enabled %}checked{% endif %} class="accent-blue-600" />
+        Email Alerts
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox" name="browser_push_enabled" {% if current_merchant.browser_push_enabled %}checked{% endif %} class="accent-blue-600" />
+        Browser Push Alerts
+      </label>
     </div>
+    {% if can_manage_workspace %}
+    <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">Save Notification Channels</button>
+    {% endif %}
+  </div>
+</form>
+
+<!-- 3. Dedicated Webhook Delivery Logs Table -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="text-base font-black">Webhook Delivery Logs &amp; 1-Click Resend</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Time</th>
+          <th class="py-2 pr-3">Event &amp; Invoice</th>
+          <th class="py-2 pr-3">Target URL</th>
+          <th class="py-2 pr-3">HTTP &amp; Latency</th>
+          <th class="py-2 pr-3">Response Preview</th>
+          <th class="py-2">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for log in delivery_logs %}
+        <tr>
+          <td class="py-2.5 pr-3 text-[11px] text-[var(--ink-muted)]">{{ log.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2.5 pr-3">
+            <div class="font-bold">{{ log.event_type }}</div>
+            <div class="font-mono text-[11px] text-blue-600">{{ log.invoice.invoice_id }} (#{{ log.attempt_number }})</div>
+          </td>
+          <td class="py-2.5 pr-3 font-mono text-[11px] max-w-[180px] truncate">{{ log.target_url }}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if log.is_success %}bg-emerald-500/15 text-emerald-600{% else %}bg-rose-500/15 text-rose-600{% endif %}">
+              HTTP {{ log.http_status }}
+            </span>
+            <span class="text-[10px] text-[var(--ink-muted)] ml-1">{{ log.latency_ms }}ms</span>
+          </td>
+          <td class="py-2.5 pr-3 font-mono text-[11px] max-w-[180px] truncate text-[var(--ink-muted)]">{{ log.response_preview|default:"-" }}</td>
+          <td class="py-2.5">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="retry_webhook" />
+              <input type="hidden" name="invoice_id" value="{{ log.invoice.invoice_id }}" />
+              <button type="submit" class="btn-ghost px-2.5 py-1 rounded-lg font-bold text-[11px]">↻ Resend</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="py-6 text-center text-[var(--ink-muted)]">No webhook deliveries logged yet. Launch a Sandbox Checkout above to test!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 {% endblock %}

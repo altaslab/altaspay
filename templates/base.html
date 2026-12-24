@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}{{ platform_cfg.site_name }} — Direct-to-Wallet Payment Automation{% endblock %}</title>
-  <link rel="icon" href="{% static 'img/logo.jpg' %}" type="image/jpeg" />
+  <title>{% block title %}{{ platform_cfg.site_name }} — {{ platform_cfg.site_tagline_en }}{% endblock %}</title>
+  <link rel="icon" href="{{ platform_cfg.logo_url }}" type="image/png" />
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   {% block extra_head %}{% endblock %}
@@ -24,7 +28,7 @@
       --ink-soft: #7b8ba8;
       --line: #dbe4f5;
       --line-strong: #b8caec;
-      --nav-bg: rgba(255, 255, 255, 0.88);
+      --nav-bg: rgba(255, 255, 255, 0.90);
       --shadow-card: 0 20px 46px -24px rgba(13, 35, 92, 0.14);
       --shadow-float: 0 26px 60px -22px rgba(15, 42, 112, 0.22);
       --input-bg: #f8faff;
@@ -39,7 +43,7 @@
       --ink-soft: #6f83ad;
       --line: #233357;
       --line-strong: #355087;
-      --nav-bg: rgba(14, 22, 43, 0.88);
+      --nav-bg: rgba(14, 22, 43, 0.90);
       --shadow-card: 0 24px 55px -26px rgba(0, 0, 0, 0.65);
       --shadow-float: 0 30px 70px -24px rgba(0, 0, 0, 0.78);
       --input-bg: #0c1426;
@@ -63,6 +67,19 @@
         radial-gradient(42% 32% at 94% 7%, rgba(220, 89, 139, 0.08), transparent 72%);
     }
 
+    .bn-font { font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', sans-serif; }
+    .inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82em;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--card-muted);
+      border: 1px solid var(--line);
+      color: var(--cobalt);
+      font-weight: 700;
+    }
+    [data-theme="dark"] .inline-code { color: #38bdf8; }
+
     .fintech-card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -77,13 +94,13 @@
     }
 
     .brand-grad-text {
-      background: linear-gradient(120deg, #1348d6 0%, #0784f8 48%, #dc598b 100%);
+      background: linear-gradient(120deg, #1348d6 0%, #0784f8 48%, #10b981 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
     [data-theme="dark"] .brand-grad-text {
-      background: linear-gradient(120deg, #4da6ff 0%, #38bdf8 45%, #f472b6 100%);
+      background: linear-gradient(120deg, #4da6ff 0%, #38bdf8 45%, #34d399 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -105,7 +122,7 @@
       box-shadow: 0 12px 26px -10px rgba(220, 89, 139, 0.45);
       transition: transform 0.16s ease, opacity 0.16s ease;
     }
-    .btn-rose-accent:hover { transform: translateY(-1px); opacity: 0.96; }
+    .btn-rose-accent:hover { transform: translateY(-1px); opacity 0.96; }
 
     .btn-ghost {
       background: var(--card);
@@ -136,7 +153,7 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       background: var(--card);
       border: 1px solid var(--line);
@@ -166,7 +183,7 @@
     @keyframes scrollLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     @keyframes scrollRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
     .pay-tile {
-      display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px;
+      display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px;
       background: var(--card); border: 1px solid var(--line); border-radius: 15px;
       box-shadow: 0 6px 18px -12px rgba(13, 35, 92, 0.22); white-space: nowrap;
     }
@@ -175,8 +192,8 @@
 <body>
 
   {% if is_impersonating %}
-  <div class="bg-rose-600 text-white text-xs font-bold px-4 py-2 flex items-center justify-between">
-    <span>Viewing Merchant Dashboard as <u>{{ current_merchant.business_name }}</u> (Super Admin Impersonation Mode)</span>
+  <div class="bg-rose-600 text-white text-xs font-bold px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+    <span>Viewing Merchant Dashboard as <u>{{ current_merchant.business_name }}</u> (Super Admin Debug Impersonation Mode)</span>
     <a href="{% url 'logout' %}" class="px-3 py-1 rounded-lg bg-white text-rose-700 font-extrabold">Return to Super Vault →</a>
   </div>
   {% endif %}
@@ -186,7 +203,7 @@
   <div class="bg-[#0b193d] text-slate-100 text-xs border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-center gap-2 text-center">
       <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-      <span data-en="{{ platform_cfg.announcement_en }}" data-bn="{{ platform_cfg.announcement_bn }}" class="lang-swap font-medium">
+      <span data-en="{{ platform_cfg.announcement_en }}" data-bn="{{ platform_cfg.announcement_bn }}" class="lang-swap bn-font font-medium">
         {{ platform_cfg.announcement_en }}
       </span>
     </div>
@@ -196,40 +213,59 @@
 
   {% block navbar %}
   <header class="sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-xl" style="background: var(--nav-bg);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="{% url 'landing' %}" class="flex items-center gap-2.5">
-        <img src="{% static 'img/logo.jpg' %}" alt="{{ platform_cfg.site_name }}" class="w-9 h-9 rounded-xl object-cover shadow-md border border-blue-500/20" />
-        <div>
-          <div class="font-black text-lg tracking-tight leading-none">{{ platform_cfg.site_name }}</div>
-          <div class="text-[10px] text-[var(--ink-muted)] font-medium mt-0.5 lang-swap" data-en="Payment Automation Gateway" data-bn="পেমেন্ট অটোমেশন গেটওয়ে">Payment Automation Gateway</div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <a href="{% url 'landing' %}" class="flex items-center gap-2.5 min-w-0">
+        <img src="{{ platform_cfg.logo_url }}" alt="{{ platform_cfg.site_name }}" class="w-9 h-9 rounded-xl object-cover shadow-md border border-blue-500/20 shrink-0" />
+        <div class="min-w-0">
+          <div class="font-black text-base sm:text-lg tracking-tight leading-none truncate">{{ platform_cfg.site_name }}</div>
+          <div class="text-[10px] text-[var(--ink-muted)] font-semibold mt-0.5 truncate lang-swap bn-font"
+               data-en="{{ platform_cfg.site_tagline_en }}"
+               data-bn="{{ platform_cfg.site_tagline_bn }}">
+            {{ platform_cfg.site_tagline_en }}
+          </div>
         </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-[var(--ink-muted)]">
-        <a href="{% url 'landing' %}#engine-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="Solutions" data-bn="সলিউশন">Solutions</a>
-        <a href="{% url 'landing' %}#calc-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="Fee Calculator" data-bn="সাশ্রয় হিসাব">Fee Calculator</a>
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-[var(--ink-muted)]">
+        <a href="{% url 'landing' %}#how-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="How It Works" data-bn="যেভাবে কাজ করে">How It Works</a>
+        <a href="{% url 'landing' %}#calc-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="ROI Calculator" data-bn="সাশ্রয় হিসাব">ROI Calculator</a>
         <a href="{% url 'pricing' %}" class="hover:text-[var(--ink)] transition lang-swap" data-en="Pricing" data-bn="প্রাইসিং">Pricing</a>
         <a href="{% url 'docs' %}" class="hover:text-[var(--ink)] transition lang-swap" data-en="Developers" data-bn="ডেভেলপার API">Developers</a>
         <a href="{% url 'landing' %}#faq-sec" class="hover:text-[var(--ink)] transition lang-swap" data-en="FAQ" data-bn="প্রশ্নোত্তর">FAQ</a>
       </nav>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="langBtn" onclick="toggleSiteLang()" class="btn-ghost text-xs font-bold px-2.5 py-1.5 rounded-xl">বাংলা</button>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" id="langBtn" onclick="toggleSiteLang()" class="btn-ghost bn-font text-xs font-bold px-2.5 py-1.5 rounded-xl">বাংলা</button>
         <button type="button" onclick="toggleSiteTheme()" class="btn-ghost p-2 rounded-xl" aria-label="Toggle Theme">
           <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
         </button>
         {% if current_merchant %}
-          <a href="{% url 'dashboard_overview' %}" class="btn-primary-cobalt text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+          <a href="{% url 'dashboard_overview' %}" class="btn-primary-cobalt text-xs font-bold px-3 sm:px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Dashboard</span>
           </a>
         {% else %}
           <a href="{% url 'login' %}" class="hidden sm:inline-flex btn-ghost text-xs font-bold px-3.5 py-2 rounded-xl lang-swap" data-en="Log in" data-bn="লগইন">Log in</a>
-          <a href="{% url 'register' %}" class="btn-primary-cobalt text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1">
-            <span class="lang-swap" data-en="Start Free" data-bn="ফ্রি শুরু করুন">Start Free</span>
+          <a href="{% url 'register' %}" class="btn-primary-cobalt text-xs font-bold px-3 sm:px-3.5 py-2 rounded-xl flex items-center gap-1">
+            <span class="lang-swap" data-en="Start Free" data-bn="ফ্রি ট্রায়াল">Start Free</span>
             <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
           </a>
         {% endif %}
+        <button type="button" onclick="document.getElementById('mobileNavMenu').classList.toggle('hidden')" class="lg:hidden btn-ghost p-2 rounded-xl" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
       </div>
+    </div>
+
+    <!-- Mobile Responsive Menu -->
+    <div id="mobileNavMenu" class="hidden lg:hidden border-t border-[var(--line)] bg-[var(--card)] px-4 py-3 space-y-2 text-xs font-bold">
+      <a href="{% url 'landing' %}#how-sec" class="block py-1.5">How It Works</a>
+      <a href="{% url 'landing' %}#calc-sec" class="block py-1.5">ROI Savings Calculator</a>
+      <a href="{% url 'pricing' %}" class="block py-1.5">Pricing Plans</a>
+      <a href="{% url 'docs' %}" class="block py-1.5">Developer API &amp; Plugins</a>
+      <a href="{% url 'landing' %}#faq-sec" class="block py-1.5">FAQ</a>
+      {% if not current_merchant %}
+      <a href="{% url 'login' %}" class="block py-1.5 text-blue-600">Merchant Log In →</a>
+      {% endif %}
     </div>
   </header>
   {% endblock %}
@@ -239,6 +275,7 @@
     {% for message in messages %}
       <div class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold border flex items-center justify-between
         {% if message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300
+        {% elif message.tags == 'warning' %}bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300
         {% elif message.tags == 'success' %}bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300
         {% else %}bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-sky-300{% endif %}">
         <span>{{ message }}</span>
@@ -252,53 +289,123 @@
   </div>
 
   {% block footer %}
-  <!-- SLIM, LOW-HEIGHT COMPACT STATIC FOOTER (No clutter, no gateway list) -->
-  <footer class="border-t border-[var(--line)] bg-[var(--card)] mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
-      <div class="flex items-center gap-2.5">
-        <img src="{% static 'img/logo.jpg' %}" alt="{{ platform_cfg.site_name }}" class="w-6 h-6 rounded-md object-cover" />
-        <span class="font-extrabold text-[var(--ink)]">{{ platform_cfg.site_name }}</span>
-        <span>· © 2026 Non-Custodial Payment SaaS</span>
+  <!-- CLEAN 4-COLUMN COMPACT FOOTER (Safe right/bottom clearance so Live Chat button never overlaps links) -->
+  <footer class="border-t border-[var(--line)] bg-[var(--card)] mt-14 pb-20 sm:pb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 sm:pr-40 py-8 space-y-6 text-xs text-[var(--ink-muted)]">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-6">
+        <div class="col-span-2 md:col-span-1 space-y-2">
+          <div class="flex items-center gap-2">
+            <img src="{{ platform_cfg.logo_url }}" alt="{{ platform_cfg.site_name }}" class="w-7 h-7 rounded-lg object-cover" />
+            <span class="font-black text-sm text-[var(--ink)]">{{ platform_cfg.site_name }}</span>
+          </div>
+          <p class="text-[11px] leading-relaxed">{{ platform_cfg.site_tagline_en }}</p>
+          {% if platform_cfg.support_email %}
+          <div class="text-[11px] font-semibold text-[var(--ink)]">{{ platform_cfg.support_email }}</div>
+          {% endif %}
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-extrabold text-[var(--ink)] uppercase tracking-wider text-[10px]">Product</div>
+          <a href="{% url 'pricing' %}" class="block hover:text-[var(--ink)]">Pricing Plans</a>
+          <a href="{% url 'landing' %}#calc-sec" class="block hover:text-[var(--ink)]">ROI Fee Calculator</a>
+          <a href="{% url 'register' %}" class="block hover:text-[var(--ink)]">3-Day Free Trial</a>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-extrabold text-[var(--ink)] uppercase tracking-wider text-[10px]">Developers</div>
+          <a href="{% url 'docs' %}" class="block hover:text-[var(--ink)]">REST &amp; Drop-In API</a>
+          <a href="{% url 'docs' %}#plugins-sec" class="block hover:text-[var(--ink)]">WooCommerce &amp; WHMCS</a>
+          <a href="{% url 'download_sms_bridge_apk' %}" class="block hover:text-[var(--ink)]">SMS Bridge APK v{{ platform_cfg.apk_version_name }}</a>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-extrabold text-[var(--ink)] uppercase tracking-wider text-[10px]">Company</div>
+          <a href="{% url 'legal_page' 'about' %}" class="block hover:text-[var(--ink)]">About {{ platform_cfg.site_name }}</a>
+          <a href="{% url 'legal_page' 'contact' %}" class="block hover:text-[var(--ink)]">Contact &amp; Support</a>
+          {% if platform_cfg.live_chat_enabled %}
+          <button type="button" onclick="toggleSupportDrawer(true)" class="text-blue-600 dark:text-sky-400 font-bold hover:underline">24/7 Live Chat</button>
+          {% endif %}
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-extrabold text-[var(--ink)] uppercase tracking-wider text-[10px]">Legal</div>
+          <a href="{% url 'legal_page' 'privacy-policy' %}" class="block hover:text-[var(--ink)]">Privacy &amp; OTP Policy</a>
+          <a href="{% url 'legal_page' 'terms' %}" class="block hover:text-[var(--ink)]">Terms of Service</a>
+          <a href="{% url 'legal_page' 'refund-policy' %}" class="block hover:text-[var(--ink)]">Refund Policy</a>
+          <a href="{% url 'legal_page' 'disclaimer' %}" class="block hover:text-[var(--ink)]">Non-Custodial Disclosure</a>
+          <a href="{% url 'legal_page' 'acceptable-use' %}" class="block hover:text-[var(--ink)]">Acceptable Use</a>
+          <a href="{% url 'legal_page' 'data-deletion' %}" class="block hover:text-[var(--ink)]">Data Deletion</a>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-medium">
-        <a href="{% url 'pricing' %}" class="hover:text-[var(--ink)]">Pricing</a>
-        <a href="{% url 'docs' %}" class="hover:text-[var(--ink)]">API Docs</a>
-        <a href="{% url 'legal_page' 'terms' %}" class="hover:text-[var(--ink)]">Terms</a>
-        <a href="{% url 'legal_page' 'privacy-policy' %}" class="hover:text-[var(--ink)]">Privacy</a>
-        <a href="{% url 'legal_page' 'refund-policy' %}" class="hover:text-[var(--ink)]">Refunds</a>
-        <a href="{% url 'legal_page' 'disclaimer' %}" class="hover:text-[var(--ink)]">Disclosure</a>
-        {% if platform_cfg.live_chat_enabled %}
-        <button type="button" onclick="toggleSupportDrawer(true)" class="text-blue-600 dark:text-sky-400 font-bold hover:underline">Live Support</button>
-        {% endif %}
+      <div class="pt-4 border-t border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px]">
+        <span>© 2026 {{ platform_cfg.site_name }} · Non-Custodial Payment Verification SaaS</span>
+        <span>0% Gateway Commission · Instant Direct-to-Wallet</span>
       </div>
     </div>
   </footer>
   {% endblock %}
 
   {% if platform_cfg.live_chat_enabled %}
-  <!-- Floating Live Chat Button & Drawer -->
+  <!-- Floating Live Chat Button -->
   <button type="button" onclick="toggleSupportDrawer(true)" id="chatLauncherBtn"
-    class="fixed bottom-5 right-5 z-40 btn-primary-cobalt px-4 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-xl">
+    class="fixed bottom-4 right-4 z-40 btn-primary-cobalt px-4 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
     <i data-lucide="message-circle" class="w-4 h-4"></i>
-    <span class="lang-swap" data-en="Live Chat" data-bn="লাইভ চ্যাট">Live Chat</span>
+    <span class="lang-swap bn-font" data-en="Live Chat" data-bn="লাইভ চ্যাট">Live Chat</span>
   </button>
 
-  <div id="supportChatDrawer" class="fixed bottom-5 right-5 z-50 hidden w-80 sm:w-96 fintech-card p-4 space-y-3 shadow-2xl">
-    <div class="flex items-center justify-between pb-2 border-b border-[var(--line)]">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-        <span class="font-extrabold text-xs">{{ platform_cfg.site_name }} Support Desk</span>
+  <!-- Upgraded Live Chat Widget (Image/PDF Upload, Drag-Drop, Ctrl+V Paste, Lightbox, Seen Status & #SUP Ticket ID) -->
+  <div id="supportChatDrawer"
+       ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-500');"
+       ondragleave="this.classList.remove('ring-2','ring-blue-500');"
+       ondrop="handleChatDrop(event)"
+       class="fixed bottom-4 right-4 z-50 hidden w-[calc(100vw-2rem)] sm:w-96 fintech-card p-4 space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between pb-2.5 border-b border-[var(--line)]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="font-extrabold text-xs">{{ platform_cfg.site_name }} Live Support</span>
+          <span id="chatTicketBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-sky-300">#SUP</span>
+        </div>
+        <div class="text-[10px] text-[var(--ink-muted)] mt-0.5">Paste screenshot (Ctrl+V) or attach JPG/PNG/PDF ≤ 5MB</div>
       </div>
-      <button type="button" onclick="toggleSupportDrawer(false)" class="btn-ghost p-1 rounded-lg"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      <button type="button" onclick="toggleSupportDrawer(false)" class="btn-ghost p-1.5 rounded-lg"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
     </div>
-    <div id="liveChatFeed" class="space-y-2 max-h-56 overflow-y-auto text-xs pr-1">
-      <div class="text-[var(--ink-muted)] text-center py-4">Send a message—our desk replies right here.</div>
+
+    <!-- Quick Reply Chips -->
+    <div class="flex flex-wrap gap-1.5">
+      <button type="button" onclick="quickAskChat('Need help pairing Android SMS Bridge QR')" class="text-[10px] font-bold px-2.5 py-1 rounded-full btn-ghost">📱 SMS Bridge Setup</button>
+      <button type="button" onclick="quickAskChat('Need help with API / WooCommerce integration')" class="text-[10px] font-bold px-2.5 py-1 rounded-full btn-ghost">⚡ API Help</button>
+      <button type="button" onclick="quickAskChat('I submitted a SaaS plan upgrade payment')" class="text-[10px] font-bold px-2.5 py-1 rounded-full btn-ghost">💎 Plan Approval</button>
     </div>
-    <form onsubmit="submitLiveChat(event)" class="flex gap-1.5">
-      <input type="text" id="liveChatInput" placeholder="Write your message..." class="f-input flex-1 px-3 py-2 text-xs" required />
-      <button type="submit" class="btn-primary-cobalt px-3.5 py-2 rounded-xl text-xs font-bold">Send</button>
+
+    <div id="liveChatFeed" class="space-y-2 max-h-64 overflow-y-auto text-xs pr-1">
+      <div class="text-[var(--ink-muted)] text-center py-6">Send a message or drop a screenshot—our support desk replies right here.</div>
+    </div>
+
+    <!-- Upload Progress & File Preview Pill -->
+    <div id="chatFilePreviewWrap" class="hidden px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-[11px] flex items-center justify-between gap-2">
+      <span id="chatFilePreviewName" class="truncate font-semibold text-blue-700 dark:text-sky-300"></span>
+      <button type="button" onclick="clearChatFile()" class="text-rose-500 font-extrabold">✕</button>
+    </div>
+    <div id="chatUploadBarWrap" class="hidden w-full h-1.5 bg-[var(--card-muted)] rounded-full overflow-hidden">
+      <div id="chatUploadBar" class="h-full bg-blue-600 transition-all" style="width: 0%;"></div>
+    </div>
+
+    <form onsubmit="submitLiveChat(event)" class="flex items-center gap-1.5">
+      <input type="file" id="liveChatFile" accept=".jpg,.jpeg,.png,.webp,.pdf" class="hidden" onchange="onChatFilePicked(this.files[0])" />
+      <button type="button" onclick="document.getElementById('liveChatFile').click()" class="btn-ghost p-2 rounded-xl shrink-0" title="Attach Screenshot or PDF (max 5MB)">
+        <i data-lucide="paperclip" class="w-4 h-4"></i>
+      </button>
+      <input type="text" id="liveChatInput" onpaste="handleChatPaste(event)" placeholder="Type message or Ctrl+V image..." class="f-input flex-1 px-3 py-2 text-xs" />
+      <button type="submit" class="btn-primary-cobalt px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Send</button>
     </form>
+  </div>
+
+  <!-- Fullscreen Image Lightbox Modal -->
+  <div id="imageLightboxModal" onclick="closeLightbox()" class="fixed inset-0 z-[70] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <img id="imageLightboxImg" src="" alt="Attachment Preview" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl border border-white/20" />
   </div>
   {% endif %}
 
@@ -316,6 +423,7 @@
     let siteLang = 'en';
     let siteTheme = 'light';
     let chatPollTimer = null;
+    let pendingChatFile = null;
 
     function toast(msg) {
       const box = document.getElementById('siteToast');
@@ -323,7 +431,20 @@
       if (!box || !tx) return;
       tx.textContent = msg;
       box.classList.remove('hidden');
-      setTimeout(() => box.classList.add('hidden'), 2500);
+      setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function openLightbox(url) {
+      const m = document.getElementById('imageLightboxModal');
+      const im = document.getElementById('imageLightboxImg');
+      if (!m || !im) return;
+      im.src = url;
+      m.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const m = document.getElementById('imageLightboxModal');
+      if (m) m.classList.add('hidden');
     }
 
     function copyTextVal(val, msg) {
@@ -372,21 +493,90 @@
       applyLang(next);
     }
 
+    function onChatFilePicked(file) {
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        toast('Max file size is 5MB!');
+        return;
+      }
+      pendingChatFile = file;
+      const wrap = document.getElementById('chatFilePreviewWrap');
+      const nm = document.getElementById('chatFilePreviewName');
+      if (wrap && nm) {
+        nm.textContent = '📎 ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+        wrap.classList.remove('hidden');
+      }
+    }
+
+    function clearChatFile() {
+      pendingChatFile = null;
+      const inp = document.getElementById('liveChatFile');
+      if (inp) inp.value = '';
+      const wrap = document.getElementById('chatFilePreviewWrap');
+      if (wrap) wrap.classList.add('hidden');
+    }
+
+    function handleChatDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('ring-2', 'ring-blue-500');
+      if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+        onChatFilePicked(ev.dataTransfer.files[0]);
+      }
+    }
+
+    function handleChatPaste(ev) {
+      const items = (ev.clipboardData || {}).items || [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file') {
+          const f = items[i].getAsFile();
+          if (f) onChatFilePicked(f);
+        }
+      }
+    }
+
+    function quickAskChat(txt) {
+      const inp = document.getElementById('liveChatInput');
+      if (inp) {
+        inp.value = txt;
+        inp.focus();
+      }
+    }
+
+    function escHtml(s) {
+      return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     async function loadLiveChat() {
       try {
         const r = await fetch('/api/chat');
         const d = await r.json();
         const feed = document.getElementById('liveChatFeed');
         if (!feed || !d.ok) return;
+        const badge = document.getElementById('chatTicketBadge');
+        if (badge && d.ticket_id) badge.textContent = '#' + d.ticket_id;
         if (!d.messages.length) return;
-        feed.innerHTML = d.messages.map(m => `
-          <div class="p-2.5 rounded-xl ${m.role === 'admin' ? 'bg-blue-600/15 border border-blue-500/30 mr-4' : 'bg-[var(--card-muted)] border border-[var(--line)] ml-4'}">
-            <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-0.5">
-              <b>${m.role === 'admin' ? 'Support Desk' : 'You'}</b><span>${m.time}</span>
+
+        feed.innerHTML = d.messages.map(m => {
+          let attHtml = '';
+          if (m.attachment_url) {
+            if (m.attachment_type === 'image') {
+              attHtml = `<img src="${m.attachment_url}" onclick="openLightbox('${m.attachment_url}')" alt="Image" class="mt-1.5 max-h-36 rounded-xl border border-[var(--line)] cursor-zoom-in object-cover" />`;
+            } else {
+              attHtml = `<a href="${m.attachment_url}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-sky-400 underline">📄 ${escHtml(m.attachment_name || 'View PDF')}</a>`;
+            }
+          }
+          const receipt = m.role === 'visitor' ? `<span class="ml-1 ${m.seen ? 'text-emerald-500 font-bold' : ''}">${m.seen ? '✓✓ Seen' : '✓ Sent'}</span>` : '';
+          return `
+            <div class="p-2.5 rounded-xl ${m.role === 'admin' ? 'bg-blue-600/15 border border-blue-500/30 mr-5' : 'bg-[var(--card-muted)] border border-[var(--line)] ml-5'}">
+              <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-0.5">
+                <b>${escHtml(m.sender_name)}</b>
+                <span>${m.time}${receipt}</span>
+              </div>
+              ${m.body ? `<div class="whitespace-pre-wrap break-words">${escHtml(m.body)}</div>` : ''}
+              ${attHtml}
             </div>
-            <div>${m.body.replace(/</g, '&lt;')}</div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
         feed.scrollTop = feed.scrollHeight;
       } catch (e) {}
     }
@@ -397,25 +587,51 @@
       dr.classList.toggle('hidden', !open);
       if (open) {
         loadLiveChat();
-        if (!chatPollTimer) chatPollTimer = setInterval(loadLiveChat, 5000);
+        if (!chatPollTimer) chatPollTimer = setInterval(loadLiveChat, 4500);
       } else if (chatPollTimer) {
         clearInterval(chatPollTimer);
         chatPollTimer = null;
       }
     }
 
-    async function submitLiveChat(ev) {
+    function submitLiveChat(ev) {
       ev.preventDefault();
       const inp = document.getElementById('liveChatInput');
       const body = (inp.value || '').trim();
-      if (!body) return;
+      if (!body && !pendingChatFile) return;
+
+      const fd = new FormData();
+      fd.append('body', body);
+      if (pendingChatFile) fd.append('attachment', pendingChatFile);
+
       inp.value = '';
-      await fetch('/api/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ body })
-      });
-      loadLiveChat();
+      const barWrap = document.getElementById('chatUploadBarWrap');
+      const bar = document.getElementById('chatUploadBar');
+      if (pendingChatFile && barWrap && bar) {
+        barWrap.classList.remove('hidden');
+        bar.style.width = '10%';
+      }
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/chat', true);
+      xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable && bar) {
+          bar.style.width = Math.round((e.loaded * 100) / e.total) + '%';
+        }
+      };
+      xhr.onload = function() {
+        if (barWrap) barWrap.classList.add('hidden');
+        clearChatFile();
+        if (xhr.status >= 400) {
+          try { toast(JSON.parse(xhr.responseText).error || 'Upload failed'); } catch (e) { toast('Upload failed'); }
+        }
+        loadLiveChat();
+      };
+      xhr.onerror = function() {
+        if (barWrap) barWrap.classList.add('hidden');
+        toast('Network error sending message');
+      };
+      xhr.send(fd);
     }
 
     window.addEventListener('DOMContentLoaded', () => {

@@ -1,91 +1,139 @@
 {% extends "vault/layout.html" %}
 
 {% block vault_content %}
-<div class="fintech-card p-6 space-y-4">
+<div class="fintech-card p-5 space-y-4 text-xs">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h2 class="text-lg font-black">Merchants, VIP Crypto Permissions &amp; License Quotas</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Grant <b>VIP Crypto</b> to specific users when Stealth VIP mode is active, assign plans, override limits, or log in as merchant.</p>
+      <h1 class="text-base font-black">Merchant Management CRM</h1>
+      <p class="text-[var(--ink-muted)]">Inspect brands, devices, volume, extend plans/trials, reset 2FA/password, impersonate debug view, or suspend/ban/freeze accounts.</p>
     </div>
-    <form method="get" class="flex gap-2 text-xs">
-      <input type="text" name="q" value="{{ search_q }}" placeholder="Search store or email..." class="f-input px-3 py-1.5 w-52" />
-      <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">Search</button>
+    <form method="get" class="flex flex-wrap gap-2">
+      <input type="text" name="q" value="{{ search_q }}" placeholder="Search store, email, phone..." class="f-input px-3 py-2" />
+      <select name="status" class="f-input px-2.5 py-2 font-bold">
+        <option value="">All Status</option>
+        <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+        <option value="TRIAL" {% if status_filter == 'TRIAL' %}selected{% endif %}>TRIAL</option>
+        <option value="SUSPENDED" {% if status_filter == 'SUSPENDED' %}selected{% endif %}>SUSPENDED</option>
+        <option value="FROZEN" {% if status_filter == 'FROZEN' %}selected{% endif %}>FROZEN</option>
+        <option value="BANNED" {% if status_filter == 'BANNED' %}selected{% endif %}>BANNED</option>
+      </select>
+      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-bold">Search</button>
     </form>
   </div>
+</div>
 
-  <div class="space-y-3">
-    {% for m in merchants %}
-    <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-3 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
+<div class="space-y-4 text-xs">
+  {% for m in merchants %}
+  <div class="fintech-card p-5 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
           <span class="font-black text-sm">{{ m.business_name }}</span>
-          <span class="text-[var(--ink-muted)] ml-1">({{ m.email }})</span>
-          <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold
             {% if m.status == 'ACTIVE' %}bg-emerald-500/15 text-emerald-600
             {% elif m.status == 'TRIAL' %}bg-blue-500/15 text-blue-600
-            {% else %}bg-rose-500/15 text-rose-600{% endif %}">{{ m.status }}</span>
+            {% else %}bg-rose-500/15 text-rose-600{% endif %}">
+            {{ m.status }}
+          </span>
+          {% if m.two_factor_mode != 'NONE' %}
+          <span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 text-[10px] font-bold">2FA: {{ m.two_factor_mode }}</span>
+          {% endif %}
         </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <!-- 1-Click Special VIP Crypto Permission Switch -->
-          <form method="post" class="inline">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="toggle_vip_crypto" />
-            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
-            <button type="submit" class="px-3 py-1.5 rounded-xl font-extrabold {% if m.can_use_crypto %}bg-emerald-600 text-white{% else %}btn-ghost{% endif %}">
-              {% if m.can_use_crypto %}★ VIP Crypto: ON{% else %}☆ Grant VIP Crypto{% endif %}
-            </button>
-          </form>
-
-          <!-- 1-Click Login as Merchant -->
-          <form method="post" class="inline">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="impersonate" />
-            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
-            <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">Login As</button>
-          </form>
-
-          <!-- Suspend / Activate -->
-          <form method="post" class="inline">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="toggle_suspend" />
-            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
-            <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold text-rose-500">
-              {% if m.status == 'SUSPENDED' %}Activate{% else %}Suspend{% endif %}
-            </button>
-          </form>
+        <div class="text-[11px] text-[var(--ink-muted)] mt-0.5">
+          {{ m.email }} {% if m.phone %}· {{ m.phone }}{% endif %}
+          · Plan: <b>{{ m.plan.name|default:"None" }}</b> ({{ m.days_remaining }}d left)
+          · Brands: <b>{{ m.brands_cnt }}</b> · Phones: <b>{{ m.devices_cnt }}</b>
+          · Verified Vol: <b class="bn-font">৳{{ m.verified_vol|default:"0.00" }}</b> ({{ m.tx_used_count }} tx)
+          · Last Login: {{ m.last_login_at|date:"d M H:i"|default:"Never" }}
         </div>
+        {% if m.status_reason %}
+        <div class="text-[11px] text-rose-500 font-semibold mt-0.5">Status Note: {{ m.status_reason }}</div>
+        {% endif %}
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 pt-2 border-t border-[var(--line)] items-center">
-        <div class="md:col-span-4 text-[var(--ink-muted)]">
-          Plan: <b class="text-[var(--ink)]">{% if m.plan %}{{ m.plan.name }}{% else %}None{% endif %}</b> ({{ m.days_remaining }}d left · {{ m.tx_used_count }} Tx)
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="toggle_vip_crypto" />
+          <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+          <button type="submit" class="px-3 py-1.5 rounded-xl font-bold {% if m.can_use_crypto %}bg-emerald-500/15 text-emerald-600{% else %}btn-ghost{% endif %}">
+            ★ VIP Crypto: {% if m.can_use_crypto %}ON{% else %}OFF{% endif %}
+          </button>
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="impersonate" />
+          <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+          <button type="submit" class="btn-primary-cobalt px-3 py-1.5 rounded-xl font-bold">Login as Merchant ↗</button>
+        </form>
+      </div>
+    </div>
+
+    <details class="pt-2 border-t border-[var(--line)]">
+      <summary class="cursor-pointer font-extrabold text-blue-600">Manage Plan, Trial Extension, Quotas, Password/2FA Reset &amp; Freeze/Ban</summary>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3">
+        <!-- Assign Plan / Extend Days -->
+        <div class="p-3 rounded-xl bg-[var(--card-muted)] space-y-2">
+          <div class="font-extrabold">Assign Plan or Extend Days</div>
+          <form method="post" class="flex gap-1.5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_plan" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <select name="plan_id" class="f-input flex-1 px-2 py-1.5">
+              {% for p in plans %}<option value="{{ p.id }}" {% if m.plan_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn-primary-cobalt px-3 py-1.5 rounded-lg font-bold">Activate</button>
+          </form>
+          <form method="post" class="flex gap-1.5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="extend_days" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <input type="number" name="extra_days" value="7" min="1" class="f-input w-24 px-2 py-1.5" />
+            <button type="submit" class="btn-ghost flex-1 py-1.5 rounded-lg font-bold">+ Extend Days</button>
+          </form>
         </div>
 
-        <form method="post" class="md:col-span-4 flex gap-1.5">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="assign_plan" />
-          <input type="hidden" name="merchant_id" value="{{ m.id }}" />
-          <select name="plan_id" class="f-input flex-1 px-2 py-1">
-            {% for p in plans %}<option value="{{ p.id }}" {% if m.plan_id == p.id %}selected{% endif %}>{{ p.name }} (৳{{ p.price_bdt|floatformat:0 }})</option>{% endfor %}
-          </select>
-          <button type="submit" class="btn-primary-cobalt px-2.5 py-1 rounded-lg font-bold">Assign</button>
-        </form>
-
-        <form method="post" class="md:col-span-4 flex gap-1.5">
+        <!-- Custom Quotas & Password / 2FA Reset -->
+        <form method="post" class="p-3 rounded-xl bg-[var(--card-muted)] space-y-2">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_quotas" />
           <input type="hidden" name="merchant_id" value="{{ m.id }}" />
-          <input type="number" name="custom_max_brands" value="{{ m.custom_max_brands }}" placeholder="Brands" title="Custom Max Brands (0=Plan Default)" class="f-input w-16 px-2 py-1" />
-          <input type="number" name="custom_max_devices" value="{{ m.custom_max_devices }}" placeholder="Phones" title="Custom Max Devices (0=Plan Default)" class="f-input w-16 px-2 py-1" />
-          <input type="password" name="new_password" placeholder="Reset PW" class="f-input flex-1 px-2 py-1" />
-          <button type="submit" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">Save</button>
+          <div class="font-extrabold">Quotas (0=Plan) &amp; Reset Auth</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input type="number" name="custom_max_brands" value="{{ m.custom_max_brands }}" placeholder="Brands" title="Max Brands" class="f-input px-2 py-1" />
+            <input type="number" name="custom_max_devices" value="{{ m.custom_max_devices }}" placeholder="Phones" title="Max Devices" class="f-input px-2 py-1" />
+            <input type="number" name="custom_max_tx" value="{{ m.custom_max_tx }}" placeholder="Max Tx" title="Max Tx" class="f-input px-2 py-1" />
+          </div>
+          <input type="text" name="new_password" placeholder="Set new password (optional)" class="f-input w-full px-2.5 py-1.5" />
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-1 font-bold"><input type="checkbox" name="reset_2fa" /> Reset 2FA</label>
+            <button type="submit" class="btn-ghost px-3 py-1 rounded-lg font-bold">Save</button>
+          </div>
         </form>
+
+        <!-- Account Status / Suspend / Freeze / Ban with Reason -->
+        <div class="p-3 rounded-xl bg-[var(--card-muted)] space-y-2">
+          <div class="font-extrabold">Account Status &amp; Enforcement</div>
+          <form method="post" class="space-y-1.5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="set_status" />
+            <input type="hidden" name="merchant_id" value="{{ m.id }}" />
+            <select name="new_status" class="f-input w-full px-2.5 py-1.5 font-bold">
+              <option value="ACTIVE" {% if m.status == 'ACTIVE' %}selected{% endif %}>ACTIVE (Restore)</option>
+              <option value="TRIAL" {% if m.status == 'TRIAL' %}selected{% endif %}>TRIAL</option>
+              <option value="FROZEN" {% if m.status == 'FROZEN' %}selected{% endif %}>FROZEN (Fraud Hold)</option>
+              <option value="SUSPENDED" {% if m.status == 'SUSPENDED' %}selected{% endif %}>SUSPENDED</option>
+              <option value="BANNED" {% if m.status == 'BANNED' %}selected{% endif %}>BANNED</option>
+            </select>
+            <input type="text" name="status_reason" value="{{ m.status_reason }}" placeholder="Reason note (logged in AuditLog)" class="f-input w-full px-2.5 py-1.5" />
+            <button type="submit" class="w-full py-1.5 rounded-lg bg-rose-600 text-white font-extrabold">Update Status</button>
+          </form>
+        </div>
       </div>
-    </div>
-    {% empty %}
-    <p class="text-xs text-[var(--ink-muted)] py-6 text-center">No registered merchants yet.</p>
-    {% endfor %}
+    </details>
   </div>
+  {% empty %}
+  <div class="fintech-card p-8 text-center text-[var(--ink-muted)]">No merchants match your filter.</div>
+  {% endfor %}
 </div>
 {% endblock %}

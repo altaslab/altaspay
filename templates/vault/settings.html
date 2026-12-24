@@ -1,57 +1,162 @@
 {% extends "vault/layout.html" %}
 
 {% block vault_content %}
-<form method="post" class="fintech-card p-6 space-y-4 text-xs">
+<!-- 1. Global Branding, Custom Logo Upload, Domain, Maintenance Mode & Dashboard Broadcast -->
+<form method="post" enctype="multipart/form-data" class="fintech-card p-5 space-y-4 text-xs">
   {% csrf_token %}
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
-    <h2 class="font-black text-base">Platform Announcement, Alerts &amp; Controls</h2>
-    <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-extrabold">Save Settings</button>
-  </div>
+  <input type="hidden" name="action" value="save_general" />
+  <h1 class="text-base font-black">Dynamic Branding, Domain, Broadcasts &amp; Maintenance Mode</h1>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
     <div>
       <label class="block font-bold mb-1">Platform Brand Name</label>
-      <input type="text" name="site_name" value="{{ cfg.site_name }}" class="f-input w-full px-3 py-2 font-bold" />
+      <input type="text" name="site_name" value="{{ cfg.site_name }}" class="f-input w-full px-3 py-2 font-black" />
     </div>
-    <label class="flex items-center gap-2 pt-5 font-bold cursor-pointer">
-      <input type="checkbox" name="allow_registration" {% if cfg.allow_registration %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
-      Allow Public Merchant Signups
-    </label>
-    <label class="flex items-center gap-2 pt-5 font-bold cursor-pointer">
-      <input type="checkbox" name="live_chat_enabled" {% if cfg.live_chat_enabled %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
-      Enable Built-in Live Support Chat
-    </label>
+    <div>
+      <label class="block font-bold mb-1">Primary Public Domain</label>
+      <input type="url" name="public_domain" value="{{ cfg.public_domain }}" placeholder="https://pay.altaslab.com" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Upload New Brand Logo (PNG/JPG)</label>
+      <input type="file" name="custom_logo" accept=".png,.jpg,.jpeg,.webp" class="f-input w-full px-2.5 py-1.5" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Tagline (English)</label>
+      <input type="text" name="site_tagline_en" value="{{ cfg.site_tagline_en }}" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Tagline (Bangla)</label>
+      <input type="text" name="site_tagline_bn" value="{{ cfg.site_tagline_bn }}" class="f-input w-full px-3 py-2 bn-font" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Public Support Email</label>
+      <input type="email" name="support_email" value="{{ cfg.support_email }}" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Public Support Telegram</label>
+      <input type="text" name="support_telegram" value="{{ cfg.support_telegram }}" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Owner Telegram Bot Token</label>
+      <input type="text" name="telegram_bot_token" value="{{ cfg.telegram_bot_token }}" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Owner Telegram Chat ID</label>
+      <input type="text" name="telegram_chat_id" value="{{ cfg.telegram_chat_id }}" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
   </div>
 
-  <div class="space-y-2 pt-2">
-    <label class="flex items-center gap-2 font-bold cursor-pointer">
-      <input type="checkbox" name="announcement_enabled" {% if cfg.announcement_enabled %}checked{% endif %} class="w-4 h-4 accent-blue-600" />
-      Show Top Promo Announcement Bar
-    </label>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div><label class="block text-[var(--ink-muted)] mb-1">Announcement (English)</label><input type="text" name="announcement_en" value="{{ cfg.announcement_en }}" class="f-input w-full px-3 py-2" /></div>
-      <div><label class="block text-[var(--ink-muted)] mb-1">Announcement (বাংলা)</label><input type="text" name="announcement_bn" value="{{ cfg.announcement_bn }}" class="f-input w-full px-3 py-2" /></div>
+  <!-- Top Announcement & Merchant Broadcast -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--line)]">
+    <div>
+      <label class="block font-bold mb-1">Top Bar Announcement (English)</label>
+      <input type="text" name="announcement_en" value="{{ cfg.announcement_en }}" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Top Bar Announcement (Bangla)</label>
+      <input type="text" name="announcement_bn" value="{{ cfg.announcement_bn }}" class="f-input w-full px-3 py-2 bn-font" />
+    </div>
+    <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+      <select name="merchant_broadcast_level" class="f-input px-3 py-2 font-bold">
+        <option value="info" {% if cfg.merchant_broadcast_level == 'info' %}selected{% endif %}>Info Broadcast</option>
+        <option value="warning" {% if cfg.merchant_broadcast_level == 'warning' %}selected{% endif %}>Warning Broadcast</option>
+        <option value="emerald" {% if cfg.merchant_broadcast_level == 'emerald' %}selected{% endif %}>Release Broadcast</option>
+      </select>
+      <input type="text" name="merchant_broadcast_message" value="{{ cfg.merchant_broadcast_message }}" placeholder="Push notice banner to all Merchant Dashboards..." class="sm:col-span-3 f-input px-3 py-2" />
     </div>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-    <div><label class="block font-bold mb-1">Owner Telegram Alert Bot Token</label><input type="text" name="telegram_bot_token" value="{{ cfg.telegram_bot_token }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner Telegram Chat ID</label><input type="text" name="telegram_chat_id" value="{{ cfg.telegram_chat_id }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+  <!-- Maintenance Mode & Toggles -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--line)]">
+    <input type="text" name="maintenance_message_en" value="{{ cfg.maintenance_message_en }}" placeholder="Maintenance Message EN" class="f-input px-3 py-2" />
+    <input type="text" name="maintenance_message_bn" value="{{ cfg.maintenance_message_bn }}" placeholder="Maintenance Message BN" class="f-input px-3 py-2 bn-font" />
   </div>
 
   <div>
-    <label class="block font-bold mb-1">Optional 3rd-Party Chat Script (Tawk.to / Crisp HTML)</label>
-    <textarea name="third_party_widget_code" rows="3" class="f-input w-full p-3 font-mono">{{ cfg.third_party_widget_code }}</textarea>
+    <label class="block font-bold mb-1">Dynamic Landing Testimonials (JSON Array)</label>
+    <textarea name="testimonials_json" rows="3" class="f-input w-full p-2.5 font-mono text-[11px]">{{ cfg.testimonials_json }}</textarea>
+  </div>
+
+  <div class="flex flex-wrap gap-5 font-extrabold pt-1">
+    <label class="flex items-center gap-1.5"><input type="checkbox" name="announcement_enabled" {% if cfg.announcement_enabled %}checked{% endif %} /> Top Announcement ON</label>
+    <label class="flex items-center gap-1.5"><input type="checkbox" name="merchant_broadcast_enabled" {% if cfg.merchant_broadcast_enabled %}checked{% endif %} /> Merchant Broadcast ON</label>
+    <label class="flex items-center gap-1.5"><input type="checkbox" name="allow_registration" {% if cfg.allow_registration %}checked{% endif %} /> New Signups ON</label>
+    <label class="flex items-center gap-1.5"><input type="checkbox" name="live_chat_enabled" {% if cfg.live_chat_enabled %}checked{% endif %} /> Live Chat Widget ON</label>
+    <label class="flex items-center gap-1.5 text-rose-600"><input type="checkbox" name="maintenance_mode" {% if cfg.maintenance_mode %}checked{% endif %} /> Maintenance Mode ON</label>
+  </div>
+
+  <button type="submit" class="btn-primary-cobalt px-6 py-2.5 rounded-xl font-extrabold">Save Global Settings</button>
+</form>
+
+<!-- 2. Android SMS Bridge APK Release Manager -->
+<form method="post" enctype="multipart/form-data" class="fintech-card p-5 space-y-3 text-xs">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save_apk_release" />
+  <h2 class="text-base font-black">Android SMS Bridge APK Release Manager</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+    <input type="text" name="apk_version_name" value="{{ cfg.apk_version_name }}" placeholder="Version (4.0.0)" class="f-input px-3 py-2 font-bold" />
+    <input type="number" name="apk_version_code" value="{{ cfg.apk_version_code }}" placeholder="Code (40)" class="f-input px-3 py-2" />
+    <input type="text" name="apk_download_url" value="{{ cfg.apk_download_url }}" placeholder="/download/sms-bridge.apk" class="f-input px-3 py-2 font-mono" />
+    <input type="file" name="apk_file" accept=".apk" class="f-input px-2.5 py-1.5" title="Upload new .apk binary" />
+  </div>
+  <textarea name="apk_changelog" rows="3" placeholder="Release Changelog shown to merchants..." class="f-input w-full p-3">{{ cfg.apk_changelog }}</textarea>
+  <div class="flex items-center justify-between">
+    <label class="flex items-center gap-1.5 font-extrabold text-rose-600"><input type="checkbox" name="apk_force_update" {% if cfg.apk_force_update %}checked{% endif %} /> Flag as Force-Update</label>
+    <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-extrabold">Publish APK Release</button>
   </div>
 </form>
 
-<div class="fintech-card p-6 flex flex-wrap items-center justify-between gap-3 text-xs">
-  <div>
-    <h3 class="font-black text-base">1-Click Database Backup</h3>
-    <p class="text-[var(--ink-muted)]">Download a complete snapshot of your SQLite database anytime.</p>
+<!-- 3. Role-Based Super Admin Staff Accounts -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="text-base font-black">Role-Based Admin Staff Accounts (Super Admin, Support, Finance, Tech Ops)</h2>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_vault_staff" />
+    <input type="text" name="username" required placeholder="Staff Username" class="f-input px-3 py-2 font-mono" />
+    <input type="password" name="password" required minlength="6" placeholder="Password" class="f-input px-3 py-2" />
+    <select name="role" class="f-input px-2.5 py-2 font-bold">
+      {% for val, lbl in role_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">+ Create Admin Staff</button>
+  </form>
+  <div class="flex flex-wrap gap-2">
+    {% for s in vault_staff %}
+    <div class="px-3 py-1.5 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex items-center gap-2">
+      <b>{{ s.username }}</b> <span class="text-blue-600 font-mono">({{ s.role }})</span>
+      <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="delete_vault_staff" /><input type="hidden" name="staff_id" value="{{ s.id }}" /><button type="submit" class="text-rose-500 font-bold">✕</button></form>
+    </div>
+    {% empty %}
+    <p class="text-[var(--ink-muted)]">Only primary Owner Vault credentials active.</p>
+    {% endfor %}
   </div>
-  <a href="{% url 'vault_backup_db' %}" class="btn-ghost px-4 py-2.5 rounded-xl font-extrabold flex items-center gap-2">
-    <i data-lucide="database" class="w-4 h-4"></i> Download SQLite Backup
-  </a>
+</div>
+
+<!-- 4. Full Immutable Audit Log with Before/After JSON Diff -->
+<div id="audit-sec" class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="text-base font-black">Immutable Security Audit Log (With Before/After State Diff)</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Timestamp</th>
+          <th class="py-2 pr-3">Actor / IP</th>
+          <th class="py-2 pr-3">Action &amp; Target</th>
+          <th class="py-2">Before / After Diff</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for a in audits %}
+        <tr>
+          <td class="py-2 pr-3 text-[11px] text-[var(--ink-muted)]">{{ a.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td class="py-2 pr-3"><b>{{ a.actor }}</b><div class="text-[10px] font-mono text-[var(--ink-muted)]">{{ a.ip_address }}</div></td>
+          <td class="py-2 pr-3"><b>{{ a.action }}</b><div class="text-[11px] text-blue-600 font-mono">{{ a.target_merchant }}</div></td>
+          <td class="py-2 font-mono text-[10px] text-[var(--ink-muted)] max-w-xs break-words">
+            {% if a.before_json or a.after_json %}{{ a.before_json }} → {{ a.after_json }}{% else %}{{ a.detail|default:"-" }}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

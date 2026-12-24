@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ link.title }} — {{ link.brand.name }}{% endblock %}
+
+{% block content %}
+<section class="py-12">
+  <div class="max-w-lg mx-auto px-4">
+    <div class="fintech-card p-6 sm:p-8 space-y-5">
+      <div class="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
+        <img src="{% if link.brand.logo_url %}{{ link.brand.logo_url }}{% else %}{{ platform_cfg.logo_url }}{% endif %}" alt="{{ link.brand.name }}" class="w-12 h-12 rounded-xl object-cover shadow" />
+        <div>
+          <div class="text-xs font-bold text-blue-600 dark:text-sky-400">{{ link.brand.name }}</div>
+          <h1 class="text-xl font-black">{{ link.title }}</h1>
+        </div>
+      </div>
+
+      {% if is_expired %}
+      <div class="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-1">
+        <div class="font-black text-rose-600">This Payment Link is Inactive or Expired</div>
+        <p class="text-xs text-[var(--ink-muted)]">Please contact {{ link.brand.name }} for a fresh payment link.</p>
+      </div>
+      {% else %}
+        {% if link.description %}
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">{{ link.description }}</p>
+        {% endif %}
+
+        <form method="post" class="space-y-4 text-xs sm:text-sm">
+          {% csrf_token %}
+          {% if link.allow_custom_amount %}
+          <div>
+            <label class="block font-extrabold mb-1">Enter Payment Amount ({{ link.currency }})</label>
+            <input type="number" step="0.01" min="1" name="amount" required value="{% if link.amount_bdt > 0 %}{{ link.amount_bdt }}{% endif %}" placeholder="e.g., 500" class="f-input w-full px-3.5 py-2.5 font-black text-base" />
+          </div>
+          {% else %}
+          <div class="p-4 rounded-2xl sapphire-panel flex items-center justify-between">
+            <span class="text-xs text-cyan-200 font-bold">Payable Amount</span>
+            <span class="text-2xl font-black text-white bn-font">{% if link.currency == 'USD' %}${% else %}৳{% endif %}{{ link.amount_bdt }}</span>
+          </div>
+          {% endif %}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold mb-1">Your Name</label>
+              <input type="text" name="customer_name" required placeholder="Your Name" class="f-input w-full px-3.5 py-2.5" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Mobile Number</label>
+              <input type="text" name="customer_phone" placeholder="017XXXXXXXX" class="f-input w-full px-3.5 py-2.5" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Email (Optional Receipt)</label>
+            <input type="email" name="customer_email" placeholder="you@example.com" class="f-input w-full px-3.5 py-2.5" />
+          </div>
+
+          <button type="submit" class="btn-primary-cobalt w-full py-3.5 rounded-xl font-extrabold text-sm">
+            Continue to Instant Checkout →
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

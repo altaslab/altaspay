@@ -1,102 +1,268 @@
 {% extends "dashboard/layout.html" %}
 
 {% block dash_content %}
-<!-- Create Instant Shareable Payment Link -->
-<form method="post" class="fintech-card p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-xs">
-  {% csrf_token %}
-  <input type="hidden" name="action" value="create_link" />
-  <div class="sm:col-span-4">
-    <label class="block font-bold mb-1">Product / Invoice Title</label>
-    <input type="text" name="product_name" required placeholder="e.g., VIP Subscription" class="f-input w-full px-3 py-2" />
+<!-- 1. Smart Shareable Payment Links & QR Generator -->
+{% if can_verify_workspace %}
+<div class="fintech-card p-5 space-y-4 text-xs">
+  <div>
+    <h1 class="text-base font-black">Smart Payment Links &amp; Printable QR Codes</h1>
+    <p class="text-[var(--ink-muted)]">Create shareable checkout links with Fixed or Custom amounts, expiry windows, max usage caps, and downloadable QR PNGs.</p>
   </div>
-  <div class="sm:col-span-2">
-    <label class="block font-bold mb-1">Amount</label>
-    <input type="number" step="0.01" name="amount" required placeholder="610" class="f-input w-full px-3 py-2 font-bold" />
-  </div>
-  <div class="sm:col-span-2">
-    <label class="block font-bold mb-1">Currency</label>
-    <select name="currency" class="f-input w-full px-2.5 py-2 font-bold">
-      <option value="BDT">BDT (৳)</option>
-      {% if merchant_can_crypto %}<option value="USD">USD ($)</option>{% endif %}
-    </select>
-  </div>
-  <div class="sm:col-span-2">
-    <label class="block font-bold mb-1">Store Brand</label>
-    <select name="brand_id" class="f-input w-full px-2.5 py-2">
-      {% for b in brands %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="sm:col-span-2">
-    <button type="submit" class="btn-primary-cobalt w-full py-2 rounded-xl font-extrabold">+ Create Link</button>
-  </div>
-</form>
 
-<!-- Filter & Export Toolbar -->
-<div class="fintech-card p-6 space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
-      <input type="text" name="q" value="{{ search_q }}" placeholder="Search INV-... or TrxID" class="f-input px-3 py-1.5 w-48" />
-      <select name="status" class="f-input px-2.5 py-1.5">
-        <option value="">All Statuses</option>
-        <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>PAID</option>
-        <option value="REVIEW" {% if status_filter == 'REVIEW' %}selected{% endif %}>REVIEW (Waiting)</option>
-        <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>PENDING</option>
-        <option value="REJECTED" {% if status_filter == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_smart_link" />
+    <div>
+      <label class="block font-bold mb-1">Brand</label>
+      <select name="brand_id" class="f-input w-full px-3 py-2">
+        {% for b in brands %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
       </select>
-      <button type="submit" class="btn-ghost px-3.5 py-1.5 rounded-xl font-bold">Filter</button>
-    </form>
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Title / Product</label>
+      <input type="text" name="title" required placeholder="e.g., VIP Subscription" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Fixed Amount (0 if Custom)</label>
+      <input type="number" step="0.01" name="amount" value="500" class="f-input w-full px-3 py-2 font-bold" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Currency</label>
+      <select name="currency" class="f-input w-full px-3 py-2">
+        <option value="BDT">BDT (৳)</option>
+        <option value="USD">USD ($)</option>
+      </select>
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Max Uses (0 = Unlimited)</label>
+      <input type="number" min="0" name="max_uses" value="0" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Expiry Hours (0 = Never)</label>
+      <input type="number" min="0" name="expiry_hours" value="0" class="f-input w-full px-3 py-2" />
+    </div>
+    <div class="sm:col-span-2">
+      <label class="block font-bold mb-1">Short Description (Optional)</label>
+      <input type="text" name="description" placeholder="Shown on customer payment card" class="f-input w-full px-3 py-2" />
+    </div>
+    <div class="sm:col-span-2 flex items-center gap-2 pt-1">
+      <input type="checkbox" id="chkCustomAmt" name="allow_custom_amount" class="accent-blue-600" />
+      <label for="chkCustomAmt" class="font-bold cursor-pointer">Allow Customer to Enter Custom Amount</label>
+    </div>
+    <div class="sm:col-span-2 flex justify-end">
+      <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">+ Create Smart Link &amp; QR</button>
+    </div>
+  </form>
 
-    <a href="?export=csv&amp;status={{ status_filter }}&amp;q={{ search_q }}" class="btn-ghost px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
-      <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
-    </a>
+  {% if smart_links %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[var(--line)]">
+    {% for item in smart_links %}
+    <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] flex items-center justify-between gap-3">
+      <img src="{{ item.qr_url }}" alt="QR" class="w-14 h-14 rounded-xl bg-white p-1 border border-[var(--line)] shrink-0" />
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="font-black text-xs truncate">{{ item.obj.title }} ({{ item.obj.brand.name }})</div>
+        <div class="text-[11px] text-[var(--ink-muted)] bn-font">
+          {% if item.obj.allow_custom_amount %}Custom Amount{% else %}৳{{ item.obj.amount_bdt }}{% endif %}
+          · Uses: {{ item.obj.used_count }}{% if item.obj.max_uses > 0 %}/{{ item.obj.max_uses }}{% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          <button type="button" onclick="copyTextVal('{{ item.url }}', 'Copied Smart Payment Link!')" class="text-blue-600 hover:underline">Copy Link</button>
+          <a href="{{ item.qr_download_url }}" class="text-emerald-600 hover:underline">Download QR PNG</a>
+          <a href="{{ item.url }}" target="_blank" class="text-[var(--ink-muted)] hover:underline">Open ↗</a>
+        </div>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete_smart_link" />
+        <input type="hidden" name="link_id" value="{{ item.obj.id }}" />
+        <button type="submit" class="text-rose-500 font-bold p-1" title="Delete">✕</button>
+      </form>
+    </div>
+    {% endfor %}
   </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- 2. Reconciliation Hub: Server-Side Filters & CSV / PDF Statement Exports -->
+<div class="fintech-card p-5 space-y-4 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-black">Invoices &amp; Transactions Reconciliation Hub</h2>
+      <p class="text-[var(--ink-muted)]">Click <b>Inspect / Action</b> on any row to view matched raw SMS, Balance Delta check, IP logs, or approve/refund.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="?status={{ status_filter }}&brand_id={{ brand_filter }}&method={{ method_filter }}&mode={{ mode_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ search_q }}&export=csv" class="btn-ghost px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5">
+        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Export CSV
+      </a>
+      <a href="?status={{ status_filter }}&brand_id={{ brand_filter }}&method={{ method_filter }}&mode={{ mode_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ search_q }}&export=pdf" class="btn-primary-cobalt px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5">
+        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Export PDF Statement
+      </a>
+    </div>
+  </div>
+
+  <form method="get" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+    <input type="text" name="q" value="{{ search_q }}" placeholder="TrxID / Phone / Name / Inv" class="col-span-2 f-input px-3 py-2" />
+    <select name="status" class="f-input px-2.5 py-2">
+      <option value="">All Status</option>
+      {% for st in "PAID,PENDING,REVIEW,FLAGGED,REFUNDED,REJECTED,EXPIRED" %}
+      {% endfor %}
+      <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>PAID</option>
+      <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>PENDING</option>
+      <option value="REVIEW" {% if status_filter == 'REVIEW' %}selected{% endif %}>REVIEW</option>
+      <option value="FLAGGED" {% if status_filter == 'FLAGGED' %}selected{% endif %}>FLAGGED</option>
+      <option value="REFUNDED" {% if status_filter == 'REFUNDED' %}selected{% endif %}>REFUNDED</option>
+      <option value="REJECTED" {% if status_filter == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+    </select>
+    <select name="brand_id" class="f-input px-2.5 py-2">
+      <option value="">All Brands</option>
+      {% for b in brands %}<option value="{{ b.id }}" {% if brand_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+    </select>
+    <input type="date" name="date_from" value="{{ date_from }}" class="f-input px-2.5 py-2" title="From Date" />
+    <input type="date" name="date_to" value="{{ date_to }}" class="f-input px-2.5 py-2" title="To Date" />
+    <button type="submit" class="btn-primary-cobalt px-3 py-2 rounded-xl font-bold">Filter</button>
+  </form>
 
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
-      <thead>
-        <tr class="border-b border-[var(--line)] text-[var(--ink-muted)]">
-          <th class="py-2.5 pr-3">Invoice</th>
-          <th class="py-2.5 pr-3">Amount</th>
-          <th class="py-2.5 pr-3">Method &amp; Proof</th>
-          <th class="py-2.5 pr-3">Status</th>
-          <th class="py-2.5 text-right">Actions</th>
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Invoice / Customer</th>
+          <th class="py-2 pr-3">Brand</th>
+          <th class="py-2 pr-3">Amount</th>
+          <th class="py-2 pr-3">Method &amp; TrxID</th>
+          <th class="py-2 pr-3">Balance Delta</th>
+          <th class="py-2 pr-3">Status</th>
+          <th class="py-2">Drawer</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-[var(--line)]">
         {% for inv in invoices %}
         <tr>
-          <td class="py-3 pr-3">
-            <a href="{% url 'checkout_pay' inv.invoice_id %}" target="_blank" class="font-extrabold text-blue-600 hover:underline">{{ inv.invoice_id }}</a>
-            <div class="text-[11px] text-[var(--ink-muted)]">{{ inv.product_name|truncatechars:28 }}</div>
+          <td class="py-2.5 pr-3">
+            <div class="font-mono font-bold">
+              <a href="{% url 'checkout_pay' inv.invoice_id %}" target="_blank" class="text-blue-600 hover:underline">{{ inv.invoice_id }}</a>
+              {% if inv.is_sandbox %}<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600">TEST</span>{% endif %}
+            </div>
+            <div class="text-[11px] text-[var(--ink-muted)]">{{ inv.customer_name }} {% if inv.customer_phone %}· {{ inv.customer_phone }}{% endif %}</div>
           </td>
-          <td class="py-3 pr-3 font-black">
-            ৳{{ inv.amount_bdt }}
-            {% if merchant_can_crypto %}<div class="text-[10px] font-normal text-[var(--ink-muted)]">${{ inv.amount_usd }}</div>{% endif %}
+          <td class="py-2.5 pr-3">{{ inv.brand.name|default:"-" }}</td>
+          <td class="py-2.5 pr-3 font-bold bn-font">৳{{ inv.amount_bdt }}</td>
+          <td class="py-2.5 pr-3 font-mono">{{ inv.selected_method_code|upper|default:"-" }} · {{ inv.submitted_proof|default:"-" }}</td>
+          <td class="py-2.5 pr-3 text-[11px] font-bold {% if inv.balance_delta_status == 'MISMATCH_FLAGGED' %}text-rose-600{% elif inv.balance_delta_status == 'VERIFIED' %}text-emerald-600{% endif %}">
+            {{ inv.balance_delta_status }}
           </td>
-          <td class="py-3 pr-3 font-mono">
-            <div>{{ inv.selected_method_code|upper|default:"—" }}</div>
-            <div class="text-[11px] text-[var(--ink-muted)]">{{ inv.submitted_proof|truncatechars:22|default:"No proof yet" }}</div>
-          </td>
-          <td class="py-3 pr-3">
+          <td class="py-2.5 pr-3">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold
               {% if inv.status == 'PAID' %}bg-emerald-500/15 text-emerald-600
+              {% elif inv.status == 'FLAGGED' %}bg-rose-500/15 text-rose-600
+              {% elif inv.status == 'REFUNDED' %}bg-purple-500/15 text-purple-600
               {% elif inv.status == 'REVIEW' %}bg-blue-500/15 text-blue-600
-              {% elif inv.status == 'REJECTED' %}bg-rose-500/15 text-rose-600
-              {% else %}bg-amber-500/15 text-amber-600{% endif %}">{{ inv.status }}</span>
+              {% else %}bg-amber-500/15 text-amber-600{% endif %}">
+              {{ inv.status }}
+            </span>
           </td>
-          <td class="py-3 text-right space-x-1 whitespace-nowrap">
-            <button type="button" onclick="copyTextVal('{{ request.scheme }}://{{ request.get_host }}/pay/{{ inv.invoice_id }}/', 'Checkout link copied!')" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">Copy Link</button>
-            {% if inv.status != 'PAID' %}
-              <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="manual_approve" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="btn-primary-cobalt px-2.5 py-1 rounded-lg font-bold">Approve</button></form>
-              <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="manual_reject" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="btn-ghost text-rose-500 px-2 py-1 rounded-lg font-bold">✕</button></form>
-            {% endif %}
+          <td class="py-2.5">
+            <button type="button"
+              onclick="openTxDrawer(this)"
+              data-inv="{{ inv.invoice_id }}"
+              data-status="{{ inv.status }}"
+              data-amount="৳{{ inv.amount_bdt }} (${{ inv.amount_usd }})"
+              data-method="{{ inv.selected_method_code|upper|default:'-' }}"
+              data-proof="{{ inv.submitted_proof|default:'-' }}"
+              data-customer="{{ inv.customer_name }} ({{ inv.customer_phone|default:inv.payer_info|default:'No phone' }})"
+              data-ip="{{ inv.customer_ip|default:'-' }} | {{ inv.customer_user_agent|default:'-' }}"
+              data-balance="{{ inv.balance_delta_status }} — {% if inv.matched_sms %}{{ inv.matched_sms.balance_note }}{% else %}{{ inv.verification_note }}{% endif %}"
+              data-rawsms="{% if inv.matched_sms %}[{{ inv.matched_sms.created_at|date:'Y-m-d H:i:s' }} from {{ inv.matched_sms.sender }}] {{ inv.matched_sms.raw_message }}{% else %}No matched raw SMS attached{% endif %}"
+              data-webhook="Delivered: {{ inv.webhook_delivered }} (HTTP {{ inv.webhook_http_code }} · {{ inv.webhook_attempts }} attempts)"
+              class="btn-ghost px-2.5 py-1 rounded-lg font-bold text-[11px]">
+              Inspect / Action
+            </button>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="py-8 text-center text-[var(--ink-muted)]">No matching invoices found.</td></tr>
+        <tr><td colspan="7" class="py-8 text-center text-[var(--ink-muted)]">No matching invoices found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+<!-- Detailed Transaction Drawer Modal -->
+<div id="txDetailDrawer" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-end">
+  <div class="bg-[var(--card)] border-l border-[var(--line)] w-full max-w-lg h-full overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
+    <div class="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase text-blue-600">Transaction Reconciliation Drawer</div>
+        <h3 class="text-lg font-black font-mono" id="drwInvId">INV-...</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('txDetailDrawer').classList.add('hidden')" class="btn-ghost p-2 rounded-xl font-bold">✕ Close</button>
+    </div>
+
+    <div class="space-y-2 p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)]">
+      <div class="flex justify-between"><span>Status:</span><b id="drwStatus"></b></div>
+      <div class="flex justify-between"><span>Amount:</span><b id="drwAmount" class="bn-font"></b></div>
+      <div class="flex justify-between"><span>Channel &amp; TrxID:</span><b id="drwProof" class="font-mono"></b></div>
+      <div class="flex justify-between"><span>Customer:</span><b id="drwCustomer"></b></div>
+      <div class="pt-2 border-t border-[var(--line)]">
+        <div class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)]">Balance Delta Check</div>
+        <div id="drwBalance" class="font-bold mt-0.5"></div>
+      </div>
+      <div class="pt-2 border-t border-[var(--line)]">
+        <div class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)]">Matched Raw SMS &amp; Timestamp</div>
+        <div id="drwRawSms" class="font-mono text-[11px] mt-0.5 break-words"></div>
+      </div>
+      <div class="pt-2 border-t border-[var(--line)]">
+        <div class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)]">Webhook &amp; Client IP / Device Log</div>
+        <div id="drwWebhook" class="font-semibold mt-0.5"></div>
+        <div id="drwIp" class="text-[11px] text-[var(--ink-muted)] truncate mt-0.5"></div>
+      </div>
+    </div>
+
+    {% if can_verify_workspace %}
+    <form method="post" class="space-y-3 pt-2 border-t border-[var(--line)]">
+      {% csrf_token %}
+      <input type="hidden" name="invoice_id" id="drwFormInvId" value="" />
+      <div>
+        <label class="block font-extrabold mb-1">Required Audit Note (For Manual Approve / Reject / Refund)</label>
+        <input type="text" name="audit_note" required minlength="3" placeholder="e.g., Verified via bKash app statement #8812" class="f-input w-full px-3 py-2" />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="submit" name="action" value="manual_approve" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">✓ Approve</button>
+        <button type="submit" name="action" value="manual_reject" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">✕ Reject</button>
+        <button type="submit" name="action" value="mark_refunded" class="py-2.5 rounded-xl bg-purple-600 text-white font-extrabold">↺ Refunded</button>
+      </div>
+    </form>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="resend_webhook" />
+      <input type="hidden" name="invoice_id" id="drwResendInvId" value="" />
+      <button type="submit" class="btn-ghost w-full py-2.5 rounded-xl font-extrabold">↻ Resend Signed Webhook</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openTxDrawer(btn) {
+    const inv = btn.getAttribute('data-inv');
+    document.getElementById('drwInvId').textContent = inv;
+    document.getElementById('drwStatus').textContent = btn.getAttribute('data-status');
+    document.getElementById('drwAmount').textContent = btn.getAttribute('data-amount');
+    document.getElementById('drwProof').textContent = btn.getAttribute('data-method') + ' · ' + btn.getAttribute('data-proof');
+    document.getElementById('drwCustomer').textContent = btn.getAttribute('data-customer');
+    document.getElementById('drwBalance').textContent = btn.getAttribute('data-balance');
+    document.getElementById('drwRawSms').textContent = btn.getAttribute('data-rawsms');
+    document.getElementById('drwWebhook').textContent = btn.getAttribute('data-webhook');
+    document.getElementById('drwIp').textContent = 'IP/UA: ' + btn.getAttribute('data-ip');
+    const f1 = document.getElementById('drwFormInvId');
+    const f2 = document.getElementById('drwResendInvId');
+    if (f1) f1.value = inv;
+    if (f2) f2.value = inv;
+    document.getElementById('txDetailDrawer').classList.remove('hidden');
+  }
+</script>
 {% endblock %}

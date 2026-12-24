@@ -5,34 +5,48 @@
 
 {% block content %}
 <section class="py-8 sm:py-12">
-  <div class="max-w-4xl mx-auto px-4 sm:px-6">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 space-y-4">
     {{ channels|json_script:"checkout-channels-data" }}
+
+    {% if invoice.is_sandbox %}
+    <div class="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+      <span>🧪 DEVELOPER SANDBOX MODE — Test full checkout &amp; signed webhook delivery without real money.</span>
+      {% if invoice.status != 'PAID' %}
+      <form method="post" action="{% url 'checkout_submit' invoice.invoice_id %}">
+        {% csrf_token %}
+        <input type="hidden" name="sandbox_instant" value="1" />
+        <input type="hidden" name="method_code" value="bkash" />
+        <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-extrabold">⚡ Simulate Instant PAID + Webhook</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left Invoice Summary Card -->
       <div class="lg:col-span-5 fintech-card p-6 space-y-5">
         <div class="flex items-center gap-3 pb-4 border-b border-[var(--line)]">
-          <img src="{% if store_logo %}{{ store_logo }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="{{ store_name }}" class="w-11 h-11 rounded-xl object-cover shadow" />
+          <img src="{% if store_logo %}{{ store_logo }}{% else %}{{ platform_cfg.logo_url }}{% endif %}" alt="{{ store_name }}" class="w-11 h-11 rounded-xl object-cover shadow" />
           <div>
             <div class="font-black text-base">{{ store_name }}</div>
             <div class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Verified Direct-Wallet Settlement
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Direct-to-Wallet Verified
             </div>
           </div>
         </div>
 
-        <div class="p-4 rounded-2xl sapphire-panel space-y-1">
+        <div class="p-4 rounded-2xl sapphire-panel space-y-1" style="background: linear-gradient(145deg, #0a1636 0%, {{ theme_color }} 100%);">
           <div class="flex justify-between text-xs text-cyan-200">
             <span>Total Payable</span>
             <span>{{ invoice.invoice_id }}</span>
           </div>
           <div class="flex items-baseline justify-between pt-1">
-            <span class="text-3xl font-black text-white" id="chkPrimaryAmt">৳{{ invoice.amount_bdt }}</span>
+            <span class="text-3xl font-black text-white bn-font" id="chkPrimaryAmt">৳{{ invoice.amount_bdt }}</span>
             {% if has_crypto %}
-            <span class="text-xs font-bold text-cyan-300" id="chkSecondaryAmt">≈ ${{ invoice.amount_usd }} USDT</span>
+            <span class="text-xs font-bold text-cyan-200" id="chkSecondaryAmt">≈ ${{ invoice.amount_usd }} USDT</span>
             {% endif %}
           </div>
-          <div class="text-xs text-slate-200 pt-1">{{ invoice.product_name }}</div>
+          <div class="text-xs text-slate-100 pt-1">{{ invoice.product_name }}</div>
         </div>
 
         <div class="space-y-2 text-xs">
@@ -40,6 +54,7 @@
             <span class="text-[var(--ink-muted)]">Status</span>
             <span class="px-2.5 py-0.5 rounded-full font-extrabold
               {% if invoice.status == 'PAID' %}bg-emerald-500/15 text-emerald-600
+              {% elif invoice.status == 'FLAGGED' %}bg-rose-500/15 text-rose-600
               {% elif invoice.status == 'REVIEW' %}bg-blue-500/15 text-blue-600
               {% else %}bg-amber-500/15 text-amber-600{% endif %}">
               {{ invoice.status }}
@@ -49,6 +64,12 @@
           <div class="flex justify-between py-1.5 border-b border-[var(--line)]">
             <span class="text-[var(--ink-muted)]">Order Reference</span>
             <span class="font-mono font-bold">{{ invoice.order_id }}</span>
+          </div>
+          {% endif %}
+          {% if invoice.brand and invoice.brand.support_contact %}
+          <div class="flex justify-between py-1.5 border-b border-[var(--line)]">
+            <span class="text-[var(--ink-muted)]">Store Support</span>
+            <span class="font-semibold">{{ invoice.brand.support_contact }}</span>
           </div>
           {% endif %}
           <div class="flex justify-between py-1.5">
@@ -71,7 +92,7 @@
           <div class="text-center py-8 space-y-4">
             <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-600 mx-auto flex items-center justify-center text-3xl font-black">✓</div>
             <h2 class="text-2xl font-black text-emerald-600 dark:text-emerald-400">Payment Verified!</h2>
-            <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Transaction <b>{{ invoice.submitted_proof }}</b> has been verified automatically.</p>
+            <p class="text-xs sm:text-sm text-[var(--ink-muted)]">Transaction <b>{{ invoice.submitted_proof }}</b> has been verified.</p>
             {% if invoice.redirect_url %}
               <a href="{{ invoice.redirect_url }}" class="inline-block btn-primary-cobalt px-6 py-3 rounded-xl text-xs sm:text-sm font-bold">Continue to Merchant →</a>
             {% elif invoice.is_plan_upgrade %}
@@ -82,7 +103,7 @@
         {% elif not channels %}
           <div class="text-center py-8 space-y-2">
             <h3 class="font-black text-base text-rose-500">No Active Receiving Wallets Configured</h3>
-            <p class="text-xs text-[var(--ink-muted)]">The merchant has not enabled any receiving wallets for this brand yet. Enable wallets in Merchant Dashboard → Brands &amp; Wallets.</p>
+            <p class="text-xs text-[var(--ink-muted)]">Enable receiving wallets in Merchant Dashboard → Brands &amp; Wallets.</p>
           </div>
 
         {% else %}
@@ -90,23 +111,25 @@
           <div class="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-xs space-y-1">
             <div class="font-extrabold text-blue-700 dark:text-sky-300 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span>
-              Waiting for Automatic Verification ({{ invoice.submitted_proof }})
+              Waiting for Automatic SMS Verification ({{ invoice.submitted_proof }})
             </div>
-            <p class="text-[var(--ink-muted)]">This screen checks automatically every 3 seconds and completes the moment the payment SMS arrives.</p>
+            <p class="text-[var(--ink-muted)]">Checking every 3 seconds—completes automatically the moment the payment SMS arrives.</p>
+          </div>
+          {% elif invoice.status == 'FLAGGED' %}
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-1">
+            <div class="font-extrabold text-rose-600">Held for Merchant Balance Verification ({{ invoice.submitted_proof }})</div>
+            <p class="text-[var(--ink-muted)]">Your submission has been logged for quick manual verification by the merchant support team.</p>
           </div>
           {% endif %}
 
-          <!-- Category Tabs -->
           <div class="flex flex-wrap gap-2" id="catTabWrap">
             {% if has_mfs %}<button type="button" onclick="switchChkCat('mfs')" id="catbtn-mfs" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Mobile Banking</button>{% endif %}
             {% if has_bank %}<button type="button" onclick="switchChkCat('bank')" id="catbtn-bank" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Bank &amp; QR</button>{% endif %}
             {% if has_crypto %}<button type="button" onclick="switchChkCat('crypto')" id="catbtn-crypto" class="py-2 px-4 rounded-xl text-xs font-extrabold btn-ghost">Crypto / USDT</button>{% endif %}
           </div>
 
-          <!-- Methods Grid -->
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="chkMethodCards"></div>
 
-          <!-- Submission Form -->
           <form method="post" action="{% url 'checkout_submit' invoice.invoice_id %}" class="p-5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-4">
             {% csrf_token %}
             <input type="hidden" name="method_code" id="selectedMethodInput" value="" />
@@ -116,7 +139,7 @@
                 <div class="text-xs text-[var(--ink-muted)]" id="destHeaderLabel">Send Exact Amount To:</div>
                 <div class="font-mono font-black text-sm text-blue-600 dark:text-sky-400 break-all mt-0.5" id="destAccountText"></div>
               </div>
-              <button type="button" id="copyDestBtn" class="btn-ghost px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Copy</button>
+              <button type="button" id="copyDestBtn" class="btn-ghost px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Copy Number</button>
             </div>
 
             <p class="text-xs text-[var(--ink-muted)] leading-relaxed" id="destInstructions"></p>
@@ -127,7 +150,7 @@
                 <input type="text" name="proof" required minlength="4" value="{{ invoice.submitted_proof }}" placeholder="{% if has_crypto %}Enter TrxID or TxHash{% else %}Enter Payment TrxID{% endif %}" class="f-input w-full px-3.5 py-2.5 font-mono font-semibold" />
               </div>
               <div class="sm:col-span-2">
-                <label class="block font-semibold text-[var(--ink-muted)] mb-1">Sender Number / Note (Optional)</label>
+                <label class="block font-semibold text-[var(--ink-muted)] mb-1">Sender Mobile Number / Note (Optional)</label>
                 <input type="text" name="payer_info" value="{{ invoice.payer_info }}" placeholder="e.g., 017XXXXXXXX" class="f-input w-full px-3.5 py-2" />
               </div>
             </div>
@@ -205,7 +228,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     renderChk();
-    {% if invoice.status == 'REVIEW' %}
+    {% if invoice.status == 'REVIEW' or invoice.status == 'FLAGGED' %}
     setInterval(async () => {
       try {
         const r = await fetch("{% url 'checkout_poll_status' invoice.invoice_id %}");

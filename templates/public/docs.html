@@ -1,46 +1,174 @@
 {% extends "base.html" %}
 
-{% block title %}Developer API Documentation — {{ platform_cfg.site_name }}{% endblock %}
+{% block title %}Developer API, Sandbox &amp; Plugins — {{ platform_cfg.site_name }}{% endblock %}
 
 {% block content %}
 <section class="py-12">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
     <div class="space-y-2">
-      <span class="eyebrow-tag">REST API &amp; Drop-In Compatibility</span>
-      <h1 class="text-3xl font-black">Developer Integration Guide</h1>
-      <p class="text-sm text-[var(--ink-muted)]">Connect any Python Telegram Bot, Django/Laravel website, WooCommerce store, or Android app using your Brand API Key (`ap_live_...`).</p>
+      <span class="eyebrow-tag">REST API, Sandbox &amp; Drop-In Compatibility</span>
+      <h1 class="text-3xl sm:text-4xl font-black">Developer Integration Guide</h1>
+      <p class="text-sm text-[var(--ink-muted)] leading-relaxed">
+        Connect any Python Telegram Bot, Django/Laravel website, WooCommerce store, or WHMCS billing portal using your Live Brand API Key
+        <code class="inline-code">ap_live_...</code> or test risk-free with your Sandbox Key <code class="inline-code">ap_test_...</code>.
+      </p>
     </div>
 
+    <!-- 1. Create Invoice -->
     <div class="fintech-card p-6 space-y-4">
-      <h2 class="text-lg font-black">1. Create Checkout Invoice (`POST {{ base_url }}/api/v1/invoices/create`)</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Also compatible with UddoktaPay drop-in endpoint `POST {{ base_url }}/api/checkout-v2` using header `RT-UDDOKTAPAY-API-KEY`.</p>
-      <pre class="p-4 rounded-2xl bg-[#0a142d] text-emerald-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/create \
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black">1. Create Checkout Invoice</h2>
+        <code class="inline-code">POST {{ base_url }}/api/v1/invoices/create</code>
+      </div>
+      <p class="text-xs text-[var(--ink-muted)]">
+        100% drop-in compatible with UddoktaPay endpoint <code class="inline-code">POST {{ base_url }}/api/checkout-v2</code> using header <code class="inline-code">RT-UDDOKTAPAY-API-KEY</code>.
+      </p>
+      <div class="relative">
+        <button type="button" onclick="copyTextVal(document.getElementById('codeCreateCurl').innerText, 'Copied cURL snippet!')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">Copy</button>
+        <pre id="codeCreateCurl" class="p-4 pt-10 sm:pt-4 rounded-2xl bg-[#0a142d] text-emerald-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/create \
   -H "Content-Type: application/json" \
   -H "X-API-Key: ap_live_your_brand_api_key" \
   -d '{
     "amount": 610,
     "currency": "BDT",
     "order_id": "ORD-9001",
-    "product_name": "Store Balance Topup",
-    "full_name": "Customer Name",
-    "webhook_url": "https://yoursite.com/api/webhook",
+    "product_name": "Premium Plan Renewal",
+    "full_name": "Rahim Uddin",
+    "phone": "01700000000",
+    "webhook_url": "https://yoursite.com/api/altaspay-webhook",
     "redirect_url": "https://yoursite.com/payment/success"
   }'</pre>
+      </div>
     </div>
 
+    <!-- 2. Verify Payment -->
     <div class="fintech-card p-6 space-y-4">
-      <h2 class="text-lg font-black">2. Verify Payment Status (`POST {{ base_url }}/api/v1/invoices/verify`)</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Also compatible with `POST {{ base_url }}/api/verify-payment`.</p>
-      <pre class="p-4 rounded-2xl bg-[#0a142d] text-cyan-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/verify \
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black">2. Verify Payment Status</h2>
+        <code class="inline-code">POST {{ base_url }}/api/v1/invoices/verify</code>
+      </div>
+      <p class="text-xs text-[var(--ink-muted)]">
+        Also compatible with <code class="inline-code">POST {{ base_url }}/api/verify-payment</code>. Returns <code class="inline-code">COMPLETED</code> once verified along with <code class="inline-code">balance_delta_status</code>.
+      </p>
+      <div class="relative">
+        <button type="button" onclick="copyTextVal(document.getElementById('codeVerifyCurl').innerText, 'Copied verify snippet!')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">Copy</button>
+        <pre id="codeVerifyCurl" class="p-4 pt-10 sm:pt-4 rounded-2xl bg-[#0a142d] text-cyan-300 text-xs font-mono overflow-x-auto leading-relaxed">curl -X POST {{ base_url }}/api/v1/invoices/verify \
   -H "Content-Type: application/json" \
   -H "X-API-Key: ap_live_your_brand_api_key" \
   -d '{"invoice_id": "INV-8F29A10B"}'</pre>
+      </div>
     </div>
 
-    <div class="fintech-card p-6 space-y-4">
-      <h2 class="text-lg font-black">3. Android SMS Bridge Endpoint (`POST {{ base_url }}/api/v1/sms/incoming`)</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Pre-configured inside the companion <b>AltaslabPay SMS Bridge</b> Android app. Set Server URL to `{{ base_url }}` and paste your `ALP-...` Device Key.</p>
+    <!-- 3. Ready-Made Language & Plugin Tabs -->
+    <div id="plugins-sec" class="fintech-card p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black">3. Ready-Made SDKs (Telegram Bot, WooCommerce, WHMCS &amp; Webhook HMAC)</h2>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="showSdkTab('py')" id="sdktab-py" class="px-3 py-1.5 rounded-xl text-xs font-bold seg-active">Python / Telegram Bot</button>
+          <button type="button" onclick="showSdkTab('php')" id="sdktab-php" class="px-3 py-1.5 rounded-xl text-xs font-bold btn-ghost">PHP / WHMCS / Laravel</button>
+          <button type="button" onclick="showSdkTab('woo')" id="sdktab-woo" class="px-3 py-1.5 rounded-xl text-xs font-bold btn-ghost">WooCommerce</button>
+          <button type="button" onclick="showSdkTab('hmac')" id="sdktab-hmac" class="px-3 py-1.5 rounded-xl text-xs font-bold btn-ghost">Webhook HMAC Verify</button>
+        </div>
+      </div>
+
+      <div id="sdkpane-py" class="relative">
+        <button type="button" onclick="copyTextVal(document.getElementById('sdkCodePy').innerText, 'Copied Python Bot code!')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">Copy</button>
+        <pre id="sdkCodePy" class="p-4 pt-10 sm:pt-4 rounded-2xl bg-[#0a142d] text-sky-200 text-xs font-mono overflow-x-auto leading-relaxed">import requests
+
+ALTASPAY_URL = "{{ base_url }}"
+API_KEY = "ap_live_your_brand_api_key"  # Use ap_test_... for zero-money Sandbox!
+
+def create_bot_checkout(user_id: int, amount_bdt: int) -> str:
+    r = requests.post(
+        f"{ALTASPAY_URL}/api/v1/invoices/create",
+        headers={"X-API-Key": API_KEY},
+        json={
+            "amount": amount_bdt,
+            "order_id": f"TG-{user_id}",
+            "full_name": f"Telegram User {user_id}",
+            "metadata": {"tg_user_id": user_id},
+        },
+        timeout=10,
+    )
+    return r.json()["payment_url"]</pre>
+      </div>
+
+      <div id="sdkpane-php" class="relative hidden">
+        <button type="button" onclick="copyTextVal(document.getElementById('sdkCodePhp').innerText, 'Copied PHP / WHMCS code!')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">Copy</button>
+        <pre id="sdkCodePhp" class="p-4 pt-10 sm:pt-4 rounded-2xl bg-[#0a142d] text-amber-200 text-xs font-mono overflow-x-auto leading-relaxed">&lt;?php
+$ch = curl_init("{{ base_url }}/api/checkout-v2");
+curl_setopt_array($ch, [
+    CURLOPT_POST =&gt; true,
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_HTTPHEADER =&gt; [
+        "Content-Type: application/json",
+        "RT-UDDOKTAPAY-API-KEY: ap_live_your_brand_api_key"
+    ],
+    CURLOPT_POSTFIELDS =&gt; json_encode([
+        "full_name" =&gt; "WHMCS Client",
+        "email" =&gt; "client@domain.com",
+        "amount" =&gt; "750",
+        "metadata" =&gt; ["invoice_id" =&gt; "WHMCS-1042"],
+        "redirect_url" =&gt; "https://yoursite.com/clientarea.php",
+        "webhook_url" =&gt; "https://yoursite.com/modules/gateways/callback/altaspay.php"
+    ])
+]);
+$res = json_decode(curl_exec($ch), true);
+header("Location: " . $res["payment_url"]);</pre>
+      </div>
+
+      <div id="sdkpane-woo" class="relative hidden">
+        <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] text-xs space-y-2">
+          <div class="font-extrabold text-sm">Zero-Code WooCommerce Setup (2 Minutes)</div>
+          <p class="text-[var(--ink-muted)]">Because {{ platform_cfg.site_name }} implements native UddoktaPay v2 drop-in compatibility, any standard WooCommerce UddoktaPay gateway plugin works immediately:</p>
+          <ol class="list-decimal pl-5 space-y-1.5 text-[var(--ink)] font-medium">
+            <li>Set <b>API URL / Base Endpoint</b> to <code class="inline-code">{{ base_url }}/api/checkout-v2</code></li>
+            <li>Paste your Brand <code class="inline-code">ap_live_...</code> key (or <code class="inline-code">ap_test_...</code> for Sandbox testing) into <b>API Key</b></li>
+            <li>Save changes—your WooCommerce orders now auto-complete in real time with 0% gateway fee!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="sdkpane-hmac" class="relative hidden">
+        <button type="button" onclick="copyTextVal(document.getElementById('sdkCodeHmac').innerText, 'Copied HMAC verifier!')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">Copy</button>
+        <pre id="sdkCodeHmac" class="p-4 pt-10 sm:pt-4 rounded-2xl bg-[#0a142d] text-emerald-200 text-xs font-mono overflow-x-auto leading-relaxed">import hashlib, hmac
+
+def verify_altaspay_webhook(raw_body: bytes, header_sig: str, webhook_secret: str) -> bool:
+    expected = hmac.new(
+        webhook_secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, header_sig or "")</pre>
+      </div>
+    </div>
+
+    <!-- 4. Android SMS Bridge Pairing & Endpoints -->
+    <div class="fintech-card p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black">4. Android SMS Bridge Companion App (1-Click QR Pairing)</h2>
+        <a href="{% url 'download_sms_bridge_apk' %}" class="btn-primary-cobalt px-4 py-2 rounded-xl text-xs font-bold">
+          Download APK v{{ platform_cfg.apk_version_name }}
+        </a>
+      </div>
+      <p class="text-xs text-[var(--ink-muted)] leading-relaxed">
+        Open <b>Merchant Dashboard → Android SMS Bridge</b> and tap <b>Pair via QR</b>. Scan the QR code from the Android app to configure
+        <code class="inline-code">{{ base_url }}</code>, your <code class="inline-code">ALP-...</code> Device Key, and dynamic sender whitelist (<code class="inline-code">GET {{ base_url }}/api/v1/sms/config</code>) automatically.
+      </p>
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function showSdkTab(id) {
+    ['py', 'php', 'woo', 'hmac'].forEach(k => {
+      document.getElementById('sdkpane-' + k).classList.toggle('hidden', k !== id);
+      document.getElementById('sdktab-' + k).className = k === id
+        ? 'px-3 py-1.5 rounded-xl text-xs font-bold seg-active'
+        : 'px-3 py-1.5 rounded-xl text-xs font-bold btn-ghost';
+    });
+  }
+</script>
 {% endblock %}

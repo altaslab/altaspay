@@ -1,0 +1,89 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<!-- 1. Fraud Shield Rules & IP Blocklist Manager -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+  <form method="post" class="fintech-card p-5 space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_fraud_rules" />
+    <h1 class="text-base font-black">Fraud Shield &amp; Rate-Limit Controls</h1>
+    <label class="flex items-center gap-2 font-bold cursor-pointer">
+      <input type="checkbox" name="require_balance_delta_check" {% if cfg.require_balance_delta_check %}checked{% endif %} class="accent-blue-600" />
+      Hold Fake/Mismatched Balance Delta SMS as FLAGGED
+    </label>
+    <div>
+      <label class="block font-bold mb-1">Max Unverified TrxID Submissions per IP (15m window)</label>
+      <input type="number" name="trx_brute_force_limit" value="{{ cfg.trx_brute_force_limit }}" min="3" max="100" class="f-input w-full px-3 py-2 font-bold" />
+    </div>
+    <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">Save Fraud Rules</button>
+  </form>
+
+  <div class="fintech-card p-5 space-y-3">
+    <h2 class="text-base font-black">IP Blocklist Manager</h2>
+    <form method="post" class="flex flex-wrap gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="block_ip" />
+      <input type="text" name="ip_address" required placeholder="IP (e.g. 103.44.12.9)" class="f-input flex-1 px-3 py-2 font-mono" />
+      <input type="text" name="reason" placeholder="Reason" class="f-input flex-1 px-3 py-2" />
+      <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">Block IP</button>
+    </form>
+    <div class="space-y-1.5 max-h-36 overflow-y-auto">
+      {% for b in blocked_ips %}
+      <div class="p-2 rounded-xl bg-[var(--card-muted)] flex items-center justify-between">
+        <span><b class="font-mono text-rose-600">{{ b.ip_address }}</b> · {{ b.reason }}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="unblock_ip" /><input type="hidden" name="block_id" value="{{ b.id }}" /><button type="submit" class="text-blue-600 font-bold">Unblock</button></form>
+      </div>
+      {% empty %}
+      <p class="text-[var(--ink-muted)]">No blocked IPs.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- 2. Suspicious Anomalies & 1-Click Merchant Freeze -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="text-base font-black">Detected Fraud, Balance Mismatch &amp; Brute-Force Anomalies</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Time</th>
+          <th class="py-2 pr-3">Type &amp; Severity</th>
+          <th class="py-2 pr-3">Merchant / IP</th>
+          <th class="py-2 pr-3">Detail</th>
+          <th class="py-2">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for a in anomalies %}
+        <tr>
+          <td class="py-2.5 pr-3 text-[11px] text-[var(--ink-muted)]">{{ a.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if a.severity == 'CRITICAL' %}bg-rose-600 text-white{% else %}bg-amber-500/15 text-amber-600{% endif %}">
+              {{ a.anomaly_type }}
+            </span>
+          </td>
+          <td class="py-2.5 pr-3">
+            <div>{{ a.merchant.business_name|default:"Public Checkout" }}</div>
+            <div class="font-mono text-[11px] text-[var(--ink-muted)]">{{ a.ip_address|default:"-" }}</div>
+          </td>
+          <td class="py-2.5 pr-3 max-w-xs">{{ a.detail }}</td>
+          <td class="py-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              {% if not a.is_resolved %}
+              <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resolve_anomaly" /><input type="hidden" name="anomaly_id" value="{{ a.id }}" /><button type="submit" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">✓ Resolve</button></form>
+              {% endif %}
+              {% if a.merchant and a.merchant.status != 'FROZEN' %}
+              <form method="post">{% csrf_token %}<input type="hidden" name="action" value="freeze_merchant" /><input type="hidden" name="merchant_id" value="{{ a.merchant.id }}" /><button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">❄ Freeze Merchant</button></form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="py-6 text-center text-[var(--ink-muted)]">Zero fraud or balance mismatch anomalies detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

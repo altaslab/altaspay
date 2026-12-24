@@ -1,91 +1,164 @@
 {% extends "dashboard/layout.html" %}
 
 {% block dash_content %}
-<div class="fintech-card p-5 flex flex-wrap items-center justify-between gap-3">
-  <div class="flex flex-wrap items-center gap-2">
-    <span class="text-xs font-extrabold text-[var(--ink-muted)]">Select Store Brand:</span>
-    {% for b in brands %}
-      <a href="?brand_id={{ b.id }}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold {% if b.id == active_brand.id %}seg-active{% else %}btn-ghost{% endif %}">{{ b.name }}</a>
-    {% endfor %}
+<!-- Multi-Brand Switcher & Create Brand -->
+<div class="fintech-card p-5 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-lg font-black">Multi-Brand Store &amp; Receiving Wallets</h1>
+      <p class="text-xs text-[var(--ink-muted)]">Each brand gets isolated Live (<code class="inline-code">ap_live_...</code>) &amp; Sandbox (<code class="inline-code">ap_test_...</code>) API keys, custom checkout theme color, and direct wallets.</p>
+    </div>
+    {% if can_manage_workspace %}
+    <form method="post" class="flex gap-2 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_brand" />
+      <input type="text" name="name" required placeholder="New Store / Brand Name" class="f-input px-3 py-2" />
+      <button type="submit" class="btn-primary-cobalt px-3.5 py-2 rounded-xl font-bold whitespace-nowrap">+ Add Brand</button>
+    </form>
+    {% endif %}
   </div>
 
-  <form method="post" class="flex items-center gap-2 text-xs">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="create_brand" />
-    <input type="text" name="name" placeholder="New brand name..." required class="f-input px-3 py-1.5" />
-    <button type="submit" class="btn-primary-cobalt px-3.5 py-1.5 rounded-xl font-bold">+ Add Brand</button>
-  </form>
+  <div class="flex flex-wrap gap-2 pt-1">
+    {% for b in brands %}
+    <a href="?brand_id={{ b.id }}" class="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 {% if b.id == active_brand.id %}seg-active{% else %}btn-ghost{% endif %}">
+      <span class="w-2.5 h-2.5 rounded-full" style="background: {{ b.theme_color }};"></span>
+      {{ b.name }}
+    </a>
+    {% endfor %}
+  </div>
 </div>
 
-<form method="post" class="fintech-card p-6 space-y-6">
+<!-- API Keys & Confirmation-Guarded Rotation -->
+<div class="fintech-card p-5 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-black text-sm">API Keys &amp; HMAC Secret — {{ active_brand.name }}</h2>
+    {% if can_manage_workspace %}
+    <button type="button" onclick="document.getElementById('rotateKeyModal').classList.remove('hidden')" class="btn-ghost text-rose-600 border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-bold">
+      ↻ Regenerate Keys
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+    <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] space-y-1">
+      <div class="text-[10px] font-extrabold uppercase text-emerald-600">Live Production API Key</div>
+      <div class="flex items-center justify-between gap-2">
+        <code class="font-mono truncate text-[11px]">{{ active_brand.api_key }}</code>
+        <button type="button" onclick="copyTextVal('{{ active_brand.api_key }}', 'Copied Live API Key!')" class="text-blue-600 font-bold shrink-0">Copy</button>
+      </div>
+    </div>
+    <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] space-y-1">
+      <div class="text-[10px] font-extrabold uppercase text-amber-600">Sandbox Test API Key</div>
+      <div class="flex items-center justify-between gap-2">
+        <code class="font-mono truncate text-[11px]">{{ active_brand.test_api_key }}</code>
+        <button type="button" onclick="copyTextVal('{{ active_brand.test_api_key }}', 'Copied Sandbox API Key!')" class="text-blue-600 font-bold shrink-0">Copy</button>
+      </div>
+    </div>
+    <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] space-y-1">
+      <div class="text-[10px] font-extrabold uppercase text-indigo-500">Webhook HMAC Secret</div>
+      <div class="flex items-center justify-between gap-2">
+        <code class="font-mono truncate text-[11px]">{{ active_brand.webhook_secret }}</code>
+        <button type="button" onclick="copyTextVal('{{ active_brand.webhook_secret }}', 'Copied Webhook Secret!')" class="text-blue-600 font-bold shrink-0">Copy</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Brand Profile, Redirects & Receiving Wallets Form -->
+<form method="post" class="fintech-card p-5 space-y-5 text-xs">
   {% csrf_token %}
   <input type="hidden" name="action" value="save_brand_and_wallets" />
   <input type="hidden" name="brand_id" value="{{ active_brand.id }}" />
 
-  <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
     <div>
-      <h2 class="text-lg font-black">Brand Profile &amp; Direct Receiving Wallets</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Check the box and enter your wallet number/address for every payment channel you want visible on checkout.</p>
-    </div>
-    <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl text-xs font-extrabold">Save Wallets &amp; Brand →</button>
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-    <div>
-      <label class="block font-bold mb-1">Store / Brand Name</label>
+      <label class="block font-bold mb-1">Brand Display Name</label>
       <input type="text" name="brand_name" value="{{ active_brand.name }}" required class="f-input w-full px-3 py-2" />
     </div>
     <div>
-      <label class="block font-bold mb-1">Custom Brand Logo URL (Optional)</label>
+      <label class="block font-bold mb-1">Brand Logo URL (Optional)</label>
       <input type="url" name="logo_url" value="{{ active_brand.logo_url }}" placeholder="https://..." class="f-input w-full px-3 py-2" />
     </div>
-    {% if merchant_can_crypto %}
     <div>
-      <label class="block font-bold mb-1">USD to BDT Exchange Rate (৳)</label>
-      <input type="number" step="0.01" name="usd_rate" value="{{ active_brand.usd_rate }}" class="f-input w-full px-3 py-2 font-bold" />
+      <label class="block font-bold mb-1">Checkout Theme Color</label>
+      <input type="color" name="theme_color" value="{{ active_brand.theme_color|default:'#1348D6' }}" class="f-input w-full h-9 p-1 cursor-pointer" />
     </div>
-    {% endif %}
+    <div>
+      <label class="block font-bold mb-1">Support Contact (Shown on Checkout)</label>
+      <input type="text" name="support_contact" value="{{ active_brand.support_contact }}" placeholder="Phone / Telegram / Email" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Webhook Callback URL</label>
+      <input type="url" name="webhook_url" value="{{ active_brand.webhook_url }}" placeholder="https://yoursite.com/webhook" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Success Redirect URL</label>
+      <input type="url" name="success_url" value="{{ active_brand.success_url }}" placeholder="https://yoursite.com/success" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">Cancel Redirect URL</label>
+      <input type="url" name="cancel_url" value="{{ active_brand.cancel_url }}" placeholder="https://yoursite.com/cancel" class="f-input w-full px-3 py-2" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">USD → BDT Exchange Rate</label>
+      <input type="number" step="0.01" name="usd_rate" value="{{ active_brand.usd_rate }}" class="f-input w-full px-3 py-2" />
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    {% for row in wallet_rows %}
-      <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2.5 text-xs">
+  <div class="pt-3 border-t border-[var(--line)] space-y-3">
+    <h3 class="font-black text-sm">Direct-to-Wallet Receiving Accounts</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {% for row in wallet_rows %}
+      <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-black text-[11px]" style="background:{{ row.method.brand_color }}">{{ row.method.name|slice:":2"|upper }}</span>
-            <div>
-              <div class="font-extrabold text-sm">{{ row.method.name }}</div>
-              <div class="text-[10px] text-[var(--ink-muted)]">{{ row.method.badge_text }}</div>
-            </div>
+            <span class="w-3 h-3 rounded-full" style="background: {{ row.method.brand_color }};"></span>
+            <span class="font-black text-xs">{{ row.method.name }}</span>
+            <span class="text-[10px] text-[var(--ink-muted)]">({{ row.method.badge_text }})</span>
           </div>
           <label class="flex items-center gap-1.5 font-bold cursor-pointer">
-            <input type="checkbox" name="en_{{ row.method.code }}" {% if row.wallet and row.wallet.is_enabled %}checked{% endif %} class="accent-blue-600 w-4 h-4" />
-            <span>Active</span>
+            <input type="checkbox" name="en_{{ row.method.code }}" {% if not row.wallet or row.wallet.is_enabled %}checked{% endif %} class="accent-blue-600" />
+            Enable
           </label>
         </div>
-
         <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <input type="text" name="acc_{{ row.method.code }}" value="{% if row.wallet %}{{ row.wallet.account_number }}{% endif %}"
-              placeholder="{% if row.method.is_crypto %}Wallet Address / UID{% else %}01XXXXXXXXX / Bank A/C{% endif %}"
-              class="f-input w-full px-3 py-2 font-mono" />
-          </div>
-          <div>
-            <select name="type_{{ row.method.code }}" class="f-input w-full px-2 py-2">
-              {% with cur_t=row.wallet.account_type|default:"Personal" %}
-              <option value="Personal" {% if cur_t == 'Personal' %}selected{% endif %}>Personal</option>
-              <option value="Agent" {% if cur_t == 'Agent' %}selected{% endif %}>Agent</option>
-              <option value="Merchant" {% if cur_t == 'Merchant' %}selected{% endif %}>Merchant</option>
-              <option value="On-Chain" {% if cur_t == 'On-Chain' %}selected{% endif %}>On-Chain</option>
-              <option value="UID" {% if cur_t == 'UID' %}selected{% endif %}>UID</option>
-              {% endwith %}
-            </select>
-          </div>
+          <input type="text" name="acc_{{ row.method.code }}" value="{{ row.wallet.account_number|default:'' }}" placeholder="Wallet Number / Address" class="col-span-2 f-input px-3 py-2 font-mono" />
+          <select name="type_{{ row.method.code }}" class="f-input px-2 py-2">
+            {% with cur_t=row.wallet.account_type|default:'Personal' %}
+            <option value="Personal" {% if cur_t == 'Personal' %}selected{% endif %}>Personal</option>
+            <option value="Merchant" {% if cur_t == 'Merchant' %}selected{% endif %}>Merchant</option>
+            <option value="Agent" {% if cur_t == 'Agent' %}selected{% endif %}>Agent</option>
+            <option value="Bank / Address" {% if cur_t == 'Bank / Address' %}selected{% endif %}>Bank / Address</option>
+            {% endwith %}
+          </select>
         </div>
-        <input type="text" name="inst_{{ row.method.code }}" value="{% if row.wallet %}{{ row.wallet.custom_instructions }}{% endif %}"
-          placeholder="Custom checkout instruction (optional)" class="f-input w-full px-3 py-1.5 text-[11px]" />
+        <input type="text" name="inst_{{ row.method.code }}" value="{{ row.wallet.custom_instructions|default:'' }}" placeholder="Custom checkout instructions (optional)" class="f-input w-full px-3 py-1.5 text-[11px]" />
       </div>
-    {% endfor %}
+      {% endfor %}
+    </div>
   </div>
+
+  {% if can_manage_workspace %}
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+    <button type="submit" class="btn-primary-cobalt px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm">Save Brand &amp; Wallets →</button>
+  </div>
+  {% endif %}
 </form>
+
+<!-- Key Rotation Confirmation Modal -->
+<div id="rotateKeyModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="fintech-card max-w-md w-full p-6 space-y-4 text-xs">
+    <h3 class="text-base font-black text-rose-600">Regenerate Brand API Keys?</h3>
+    <p class="text-[var(--ink-muted)] leading-relaxed">Rotating keys immediately invalidates the old <code class="inline-code">ap_live_...</code>, <code class="inline-code">ap_test_...</code>, and Webhook HMAC secret for <b>{{ active_brand.name }}</b>. Update your websites/bots right after.</p>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="document.getElementById('rotateKeyModal').classList.add('hidden')" class="btn-ghost px-4 py-2 rounded-xl font-bold">Cancel</button>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="rotate_brand_keys" />
+        <input type="hidden" name="brand_id" value="{{ active_brand.id }}" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">Confirm Regenerate</button>
+      </form>
+    </div>
+  </div>
+</div>
 {% endblock %}

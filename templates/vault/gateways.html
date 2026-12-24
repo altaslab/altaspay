@@ -1,110 +1,100 @@
 {% extends "vault/layout.html" %}
 
 {% block vault_content %}
-<!-- 3-MODE DYNAMIC CRYPTO STEALTH MASTER SWITCH -->
-<div class="fintech-card p-6 space-y-4">
-  <div>
-    <span class="eyebrow-tag">Master Visibility Control</span>
-    <h2 class="text-lg font-black mt-2">Crypto &amp; Web3 Stealth Permission Mode</h2>
-    <p class="text-xs text-[var(--ink-muted)]">Switch to <b>Completely OFF</b> or <b>Stealth VIP Only</b> to erase every single mention of Crypto/USDT from the public website immediately.</p>
-  </div>
-
-  <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+<!-- 1. 3-Mode Dynamic Crypto Stealth Switcher -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h1 class="text-base font-black">3-Mode Dynamic Crypto Stealth &amp; VIP Visibility</h1>
+  <form method="post" class="flex flex-wrap items-center gap-3">
     {% csrf_token %}
     <input type="hidden" name="action" value="set_crypto_mode" />
-
-    <button type="submit" name="crypto_mode" value="PUBLIC_ON"
-      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'PUBLIC_ON' %}border-emerald-500 bg-emerald-500/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
-      <div class="font-black text-sm flex items-center justify-between">
-        <span>1. Publicly ON</span>
-        {% if cfg.crypto_mode == 'PUBLIC_ON' %}<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">ACTIVE</span>{% endif %}
-      </div>
-      <p class="text-[var(--ink-muted)]">Crypto is visible on the landing page and available to all merchants.</p>
-    </button>
-
-    <button type="submit" name="crypto_mode" value="VIP_ONLY"
-      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'VIP_ONLY' %}border-blue-600 bg-blue-600/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
-      <div class="font-black text-sm flex items-center justify-between">
-        <span>2. Stealth VIP Only</span>
-        {% if cfg.crypto_mode == 'VIP_ONLY' %}<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px]">ACTIVE</span>{% endif %}
-      </div>
-      <p class="text-[var(--ink-muted)]">100% hidden on public site; enabled only for logged-in merchants granted VIP Crypto Permission.</p>
-    </button>
-
-    <button type="submit" name="crypto_mode" value="STEALTH_OFF"
-      class="p-4 rounded-2xl border text-left space-y-1 transition {% if cfg.crypto_mode == 'STEALTH_OFF' %}border-rose-500 bg-rose-500/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
-      <div class="font-black text-sm flex items-center justify-between">
-        <span>3. Completely OFF</span>
-        {% if cfg.crypto_mode == 'STEALTH_OFF' %}<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]">ACTIVE</span>{% endif %}
-      </div>
-      <p class="text-[var(--ink-muted)]">Zero trace of crypto anywhere on the website, dashboards, or checkouts.</p>
-    </button>
+    <select name="crypto_mode" class="f-input flex-1 min-w-[260px] px-3 py-2.5 font-bold">
+      {% for val, lbl in cfg.CRYPTO_MODE_CHOICES %}
+      <option value="{{ val }}" {% if cfg.crypto_mode == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">Apply Crypto Mode</button>
   </form>
 </div>
 
-<!-- ADD NEW CUSTOM PAYMENT GATEWAY -->
-<form method="post" class="fintech-card p-6 space-y-3 text-xs">
-  {% csrf_token %}
-  <input type="hidden" name="action" value="add_gateway" />
-  <h3 class="font-black text-base">+ Add New Dynamic Payment Method</h3>
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-    <input type="text" name="code" placeholder="Code (e.g., mcahs)" required class="f-input px-3 py-2 font-mono" />
-    <input type="text" name="name" placeholder="Display Name (e.g., mCash)" required class="f-input px-3 py-2" />
-    <select name="category" class="f-input px-3 py-2 font-bold">
+<!-- 2. Live SMS Regex & Balance Delta Parser Tester (Zero-Redeploy!) -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <div>
+    <span class="text-[10px] font-extrabold uppercase text-emerald-600">Zero-Code Parser Studio</span>
+    <h2 class="text-base font-black">Live SMS Regex &amp; Balance Extractor Tester</h2>
+    <p class="text-[var(--ink-muted)]">If bKash, Nagad, or any bank changes its SMS format, update the regex below and test any live SMS right here without touching server code.</p>
+  </div>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="test_sms_regex" />
+    <input type="text" name="sample_sender" value="{{ regex_test_result.sender|default:'bKash' }}" placeholder="Sender ID" class="sm:col-span-2 f-input px-3 py-2 font-bold" />
+    <input type="text" name="sample_sms" required value="{{ regex_test_result.sms|default:'You have received Tk 1,250.00 from 01711000000. Balance Tk 18,450.00. TrxID BKS99281KL' }}" class="sm:col-span-8 f-input px-3 py-2 font-mono" />
+    <button type="submit" class="sm:col-span-2 btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">Test Parse</button>
+  </form>
+
+  {% if regex_test_result %}
+  <div class="p-3.5 rounded-2xl border {% if regex_test_result.ok %}bg-emerald-500/10 border-emerald-500/30{% else %}bg-rose-500/10 border-rose-500/30{% endif %} grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div><span class="text-[var(--ink-muted)]">Channel:</span> <b class="uppercase">{{ regex_test_result.detected_method }}</b></div>
+    <div><span class="text-[var(--ink-muted)]">Amount:</span> <b class="bn-font">৳{{ regex_test_result.amount }}</b></div>
+    <div><span class="text-[var(--ink-muted)]">TrxID:</span> <b class="font-mono">{{ regex_test_result.trx_id }}</b></div>
+    <div><span class="text-[var(--ink-muted)]">Extracted Balance:</span> <b class="bn-font">{{ regex_test_result.balance }}</b></div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- 3. Add New Dynamic Channel -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="font-black text-sm">+ Add New Supported Payment Channel</h2>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_gateway" />
+    <input type="text" name="code" required placeholder="Code (e.g. mcash)" class="f-input px-3 py-2 font-mono" />
+    <input type="text" name="name" required placeholder="Display Name" class="f-input px-3 py-2" />
+    <select name="category" class="f-input px-2.5 py-2">
       <option value="mfs">BD MFS</option>
       <option value="bank">Bank / QR</option>
-      <option value="crypto">Crypto</option>
+      <option value="crypto">Crypto / Web3</option>
     </select>
-    <input type="text" name="brand_color" value="#1348D6" placeholder="#HEX Color" class="f-input px-3 py-2 font-mono" />
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <input type="text" name="sms_senders" placeholder="SMS Senders (e.g., MCASH,16256)" class="f-input px-3 py-2 font-mono" />
-    <input type="text" name="custom_sms_regex" placeholder="Optional Regex (?P<amount>...) (?P<trx>...)" class="f-input px-3 py-2 font-mono" />
-    <button type="submit" class="btn-primary-cobalt py-2 rounded-xl font-extrabold">Add Payment Gateway</button>
-  </div>
-</form>
+    <input type="text" name="brand_color" value="#1348D6" placeholder="#HEX" class="f-input px-3 py-2 font-mono" />
+    <input type="text" name="sms_senders" placeholder="Senders (MCASH,16255)" class="f-input px-3 py-2 font-mono" />
+    <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">+ Create Rail</button>
+  </form>
+</div>
 
-<!-- EDIT EXISTING PAYMENT GATEWAYS -->
-<div class="fintech-card p-6 space-y-4">
-  <h3 class="font-black text-base">Manage All Payment Gateways ({{ gateways|length }})</h3>
-  <div class="space-y-3">
-    {% for gw in gateways %}
-    <details class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] text-xs">
-      <summary class="flex items-center justify-between cursor-pointer font-extrabold">
-        <span class="flex items-center gap-2.5">
-          <span class="w-6 h-6 rounded-md inline-flex items-center justify-center text-white text-[10px]" style="background:{{ gw.brand_color }}">{{ gw.name|slice:":2"|upper }}</span>
-          {{ gw.name }} <code class="text-[11px] font-mono text-[var(--ink-muted)]">({{ gw.code }} · {{ gw.category }})</code>
-        </span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] {% if gw.is_active %}bg-emerald-500/15 text-emerald-600{% else %}bg-rose-500/15 text-rose-600{% endif %}">
-          {% if gw.is_active %}ENABLED{% else %}DISABLED{% endif %}
-        </span>
-      </summary>
-
-      <div class="pt-4 mt-3 border-t border-[var(--line)] space-y-3">
-        <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="update_gateway" />
-          <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
-          <input type="text" name="name" value="{{ gw.name }}" class="f-input px-3 py-1.5" />
-          <input type="text" name="brand_color" value="{{ gw.brand_color }}" class="f-input px-3 py-1.5 font-mono" />
-          <input type="text" name="badge_text" value="{{ gw.badge_text }}" class="f-input px-3 py-1.5" />
-          <input type="text" name="sms_senders" value="{{ gw.sms_senders }}" placeholder="SMS Sender IDs" class="f-input px-3 py-1.5 font-mono" />
-          <input type="text" name="custom_sms_regex" value="{{ gw.custom_sms_regex }}" placeholder="Custom SMS Regex (optional)" class="f-input px-3 py-1.5 font-mono sm:col-span-2" />
-          <input type="text" name="default_instructions" value="{{ gw.default_instructions }}" class="f-input px-3 py-1.5 sm:col-span-2" />
-          <button type="submit" class="btn-primary-cobalt py-1.5 rounded-xl font-bold">Save Changes</button>
-        </form>
-
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="toggle_gateway" />
-          <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
-          <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">
-            {% if gw.is_active %}Disable {{ gw.name }}{% else %}Enable {{ gw.name }}{% endif %}
-          </button>
-        </form>
+<!-- 4. Edit Existing Payment Channels & Dynamic Regex Rules -->
+<div class="space-y-3 text-xs">
+  {% for gw in gateways %}
+  <div class="fintech-card p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="w-3.5 h-3.5 rounded-full" style="background: {{ gw.brand_color }};"></span>
+        <span class="font-black text-sm">{{ gw.name }}</span>
+        <code class="inline-code">{{ gw.code }}</code>
+        <span class="text-[11px] text-[var(--ink-muted)]">({{ gw.get_category_display }})</span>
       </div>
-    </details>
-    {% endfor %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="toggle_gateway" />
+        <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
+        <button type="submit" class="px-3 py-1 rounded-lg font-extrabold text-[11px] {% if gw.is_active %}bg-emerald-500/15 text-emerald-600{% else %}bg-rose-500/15 text-rose-600{% endif %}">
+          {% if gw.is_active %}● ENABLED{% else %}○ DISABLED{% endif %}
+        </button>
+      </form>
+    </div>
+
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_gateway" />
+      <input type="hidden" name="gateway_id" value="{{ gw.id }}" />
+      <input type="text" name="name" value="{{ gw.name }}" placeholder="Name" class="f-input px-3 py-1.5" />
+      <input type="text" name="brand_color" value="{{ gw.brand_color }}" placeholder="Color #HEX" class="f-input px-3 py-1.5 font-mono" />
+      <input type="text" name="badge_text" value="{{ gw.badge_text }}" placeholder="Badge Text" class="f-input px-3 py-1.5" />
+      <input type="text" name="sms_senders" value="{{ gw.sms_senders }}" placeholder="Official Senders (comma sep)" class="f-input px-3 py-1.5 font-mono" />
+      <input type="text" name="custom_sms_regex" value="{{ gw.custom_sms_regex }}" placeholder="Custom SMS Regex (?P<amount>...) (?P<trx>...)" class="sm:col-span-2 f-input px-3 py-1.5 font-mono" />
+      <input type="text" name="balance_regex" value="{{ gw.balance_regex }}" placeholder="Optional Balance Regex (?P<balance>...)" class="sm:col-span-2 f-input px-3 py-1.5 font-mono" />
+      <input type="text" name="default_instructions" value="{{ gw.default_instructions }}" placeholder="Checkout instructions" class="sm:col-span-3 f-input px-3 py-1.5" />
+      <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-extrabold">Save Rules</button>
+    </form>
   </div>
+  {% endfor %}
 </div>
 {% endblock %}

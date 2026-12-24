@@ -1,0 +1,85 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<!-- 1. Server CPU / RAM / Disk & PostgreSQL Database Telemetry -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">PostgreSQL Engine</div>
+    <div class="text-base font-black text-emerald-600">{{ db_vendor }}</div>
+    <div class="text-[10px] text-[var(--ink-soft)] truncate" title="{{ db_version }}">{{ db_version }}</div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">DB Latency &amp; Conns</div>
+    <div class="text-base font-black text-blue-600">{{ db_latency_ms }} ms</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">{{ pg_connections }} active connections</div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">CPU Load &amp; RAM</div>
+    <div class="text-base font-black">Load {{ load_1m }}</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">RAM: {{ mem_used_mb }}/{{ mem_total_mb }} MB ({{ mem_pct }}%)</div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Server Disk Usage</div>
+    <div class="text-base font-black">{{ disk_used_gb }} / {{ disk_total_gb }} GB</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">{{ disk_pct }}% utilized</div>
+  </div>
+</div>
+
+<!-- 2. PostgreSQL Database Backup Downloads -->
+<div class="fintech-card p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+  <div>
+    <h1 class="text-base font-black">PostgreSQL Database Backups</h1>
+    <p class="text-[var(--ink-muted)]">Download a live <code class="inline-code">pg_dump</code> SQL dump or portable Django JSON data snapshot anytime.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'vault_backup_db' %}?format=sql" class="btn-primary-cobalt px-4 py-2.5 rounded-xl font-extrabold flex items-center gap-1.5">
+      <i data-lucide="database" class="w-4 h-4"></i> Download PostgreSQL .SQL
+    </a>
+    <a href="{% url 'vault_backup_db' %}?format=json" class="btn-ghost px-4 py-2.5 rounded-xl font-extrabold">
+      Download JSON Snapshot
+    </a>
+  </div>
+</div>
+
+<!-- 3. Failed Webhook Dead-Letter Queue & Bulk Retry -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-black">Failed Webhook Queue ({{ failed_webhooks|length }})</h2>
+      <p class="text-[var(--ink-muted)]">Inspect failed merchant callback deliveries and trigger a 1-click bulk retry.</p>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="bulk_retry_webhooks" />
+      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">↻ Bulk Retry Failed Webhooks</button>
+    </form>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Time</th>
+          <th class="py-2 pr-3">Merchant &amp; Invoice</th>
+          <th class="py-2 pr-3">Target URL</th>
+          <th class="py-2 pr-3">HTTP / Latency</th>
+          <th class="py-2">Error / Response</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for w in failed_webhooks %}
+        <tr>
+          <td class="py-2 pr-3 text-[11px] text-[var(--ink-muted)]">{{ w.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2 pr-3 font-bold">{{ w.merchant.business_name }} · <span class="font-mono text-blue-600">{{ w.invoice.invoice_id }}</span></td>
+          <td class="py-2 pr-3 font-mono text-[11px] truncate max-w-[200px]">{{ w.target_url }}</td>
+          <td class="py-2 pr-3 text-rose-600 font-bold">HTTP {{ w.http_status }} ({{ w.latency_ms }}ms)</td>
+          <td class="py-2 text-[11px] font-mono text-[var(--ink-muted)] truncate max-w-xs">{{ w.response_preview }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="py-6 text-center text-emerald-600 font-bold">✓ Zero failed webhooks in queue!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,98 +1,165 @@
 {% extends "dashboard/layout.html" %}
 
 {% block dash_content %}
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-  <div class="lg:col-span-6 fintech-card p-6 space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="font-black text-base">Paired Android SMS Bridge Phones</h2>
-      <span class="text-[11px] font-bold text-blue-600">{{ devices|length }} / {% if current_merchant.effective_max_devices >= 999 %}∞{% else %}{{ current_merchant.effective_max_devices }}{% endif %} Used</span>
+<!-- Dynamic Android APK Download & Release Card -->
+<div class="sapphire-panel rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xl">
+  <div class="space-y-1.5">
+    <div class="flex items-center gap-2">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300">
+        Android Companion App · v{{ platform_cfg.apk_version_name }}
+      </span>
+      {% if platform_cfg.apk_force_update %}
+      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500 text-white">Required Update</span>
+      {% endif %}
     </div>
-    <p class="text-xs text-[var(--ink-muted)]">Open the <b>AltaslabPay SMS Bridge</b> Android app on your SIM phone, set Server URL to <code class="font-mono text-blue-600">{{ request.scheme }}://{{ request.get_host }}</code>, and paste your Device Key below.</p>
-
-    <div class="space-y-2.5">
-      {% for dev in devices %}
-      <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-2 text-xs">
-        <div class="flex items-center justify-between">
-          <span class="font-extrabold">{{ dev.device_name }}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if dev.is_online %}bg-emerald-500/15 text-emerald-600{% else %}bg-slate-500/15 text-[var(--ink-muted)]{% endif %}">
-            {% if dev.is_online %}● ONLINE ({{ dev.last_battery }}% Battery){% else %}○ Waiting for App Ping{% endif %}
-          </span>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <code class="font-mono font-bold text-blue-600 dark:text-sky-400">{{ dev.device_key }}</code>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="copyTextVal('{{ dev.device_key }}', 'Device Key copied!')" class="btn-ghost px-2.5 py-1 rounded-lg font-bold">Copy</button>
-            <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="rotate_key" /><input type="hidden" name="device_id" value="{{ dev.id }}" /><button type="submit" class="btn-ghost px-2 py-1 rounded-lg text-[11px]">Rotate</button></form>
-          </div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-
-    <form method="post" class="flex gap-2 pt-2 text-xs">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="add_device" />
-      <input type="text" name="device_name" placeholder="Second SIM Phone Name..." required class="f-input flex-1 px-3 py-2" />
-      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-bold">+ Pair Phone</button>
-    </form>
+    <h1 class="text-lg sm:text-xl font-black text-white">{{ platform_cfg.site_name }} 24/7 Android SMS Bridge</h1>
+    <p class="text-xs text-slate-200 whitespace-pre-line">{{ platform_cfg.apk_changelog }}</p>
   </div>
-
-  <!-- Sandbox SMS Simulator -->
-  <div class="lg:col-span-6 fintech-card p-6 space-y-4">
-    <h2 class="font-black text-base">Sandbox Incoming SMS Simulator</h2>
-    <p class="text-xs text-[var(--ink-muted)]">Test automatic two-way TrxID matching right from your browser without sending a real mobile payment.</p>
-    <form method="post" class="space-y-3 text-xs">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="simulate_sms" />
-      <div>
-        <label class="block font-bold mb-1">SMS Sender ID</label>
-        <select name="sender" class="f-input w-full px-3 py-2 font-bold">
-          <option value="bKash">bKash</option>
-          <option value="NAGAD">NAGAD</option>
-          <option value="16216">16216 (Rocket)</option>
-          <option value="upay">upay</option>
-          <option value="IBBL">IBBL / Bank</option>
-        </select>
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Sample Payment SMS Text</label>
-        <textarea name="message" rows="3" class="f-input w-full p-3 font-mono">You have received Tk 610.00 from 01712000000. Fee Tk 0.00. TrxID BKS94M82QX at 22/12/2026 19:30</textarea>
-      </div>
-      <button type="submit" class="btn-rose-accent w-full py-2.5 rounded-xl font-extrabold">Simulate Incoming SMS Webhook →</button>
-    </form>
+  <div class="flex flex-col sm:flex-row gap-2.5 shrink-0">
+    <a href="{{ apk_url }}" class="px-5 py-3 rounded-2xl bg-white text-slate-900 font-black text-xs flex items-center justify-center gap-2 shadow-lg">
+      <i data-lucide="download" class="w-4 h-4 text-blue-600"></i> Download APK v{{ platform_cfg.apk_version_name }}
+    </a>
   </div>
 </div>
 
-<div class="fintech-card p-6 space-y-3">
-  <h3 class="font-black text-base">Real-Time Incoming SMS Logs</h3>
+<!-- Paired Android Devices + 1-Click QR Pairing -->
+<div class="fintech-card p-5 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="font-black text-base">Paired Android SIM Phones</h2>
+      <p class="text-xs text-[var(--ink-muted)]">Tap <b>Pair via QR</b> and scan inside the Android app—no manual typing required.</p>
+    </div>
+    {% if can_manage_workspace %}
+    <form method="post" class="flex gap-2 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_device" />
+      <input type="text" name="device_name" required placeholder="e.g., Shop SIM Phone #2" class="f-input px-3 py-2" />
+      <button type="submit" class="btn-primary-cobalt px-3.5 py-2 rounded-xl font-bold">+ Add Phone</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for card in device_cards %}
+    {% with d=card.obj %}
+    <div class="p-4 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <div class="font-black text-sm">{{ d.device_name }}</div>
+        {% if d.is_online %}
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-extrabold text-[10px]">● ONLINE</span>
+        {% else %}
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-500/15 text-[var(--ink-muted)] font-extrabold text-[10px]">○ OFFLINE</span>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-[var(--card)] border border-[var(--line)]">
+        <span class="font-mono font-bold text-blue-600 dark:text-sky-400">{{ d.masked_key }}</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copyTextVal('{{ d.device_key }}', 'Copied full Device Key!')" class="font-bold text-blue-600 hover:underline">Copy Key</button>
+          <button type="button" onclick="openQrPairModal('{{ d.device_name|escapejs }}', '{{ card.qr_img_url }}', '{{ d.device_key }}')" class="px-2.5 py-1 rounded-lg btn-primary-cobalt font-bold text-[11px]">
+            Pair via QR
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-[11px] text-[var(--ink-muted)]">
+        <div>Battery: <b class="text-[var(--ink)]">{{ d.last_battery }}%</b></div>
+        <div>App: <b class="text-[var(--ink)]">{{ d.app_version|default:"-" }}</b></div>
+        <div>Synced: <b class="text-[var(--ink)]">{{ d.total_sms_received }} SMS</b></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-[var(--ink-muted)] pt-1 border-t border-[var(--line)]">
+        <span>Last Heartbeat: {% if d.last_seen_at %}{{ d.last_seen_at|timesince }} ago{% else %}Waiting for first ping{% endif %}</span>
+        {% if can_manage_workspace %}
+        <form method="post" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="rotate_key" />
+          <input type="hidden" name="device_id" value="{{ d.id }}" />
+          <button type="submit" class="text-amber-600 font-bold hover:underline">Rotate Key</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Mock SMS & Balance Delta Simulator -->
+{% if can_verify_workspace %}
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h3 class="font-black text-sm">Instant SMS &amp; Balance Delta Simulator</h3>
+  <p class="text-[var(--ink-muted)]">Paste a sample bKash/Nagad/Bank receipt (with optional <code class="inline-code">Balance Tk ...</code>) to test parsing, Balance Delta verification, and 2-way invoice auto-matching.</p>
+  <form method="post" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="simulate_sms" />
+    <input type="text" name="sender" value="bKash" placeholder="Sender" class="sm:col-span-2 f-input px-3 py-2 font-bold" />
+    <input type="text" name="message" required value="You have received Tk 500.00 from 01711223344. Fee Tk 0.00. Balance Tk 12,500.00. TrxID BKS7719Q2A at 24/12/2026 12:10" class="sm:col-span-8 f-input px-3 py-2 font-mono" />
+    <button type="submit" class="sm:col-span-2 btn-primary-cobalt px-4 py-2 rounded-xl font-bold">Simulate Sync</button>
+  </form>
+</div>
+{% endif %}
+
+<!-- Synced Incoming SMS & Balance Delta Logs -->
+<div class="fintech-card p-5 space-y-3">
+  <h3 class="font-black text-sm">Recent Synced SMS Logs &amp; Balance Delta Results</h3>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
-      <thead>
-        <tr class="border-b border-[var(--line)] text-[var(--ink-muted)]">
-          <th class="py-2 pr-3">Sender</th>
-          <th class="py-2 pr-3">Parsed Amount</th>
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Time</th>
+          <th class="py-2 pr-3">Method</th>
+          <th class="py-2 pr-3">Amount</th>
           <th class="py-2 pr-3">TrxID</th>
-          <th class="py-2 pr-3">Match Status</th>
-          <th class="py-2">Raw SMS</th>
+          <th class="py-2 pr-3">Balance Delta Check</th>
+          <th class="py-2">Matched Invoice</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-[var(--line)]">
         {% for s in sms_logs %}
         <tr>
-          <td class="py-2.5 pr-3 font-extrabold">{{ s.sender }}</td>
-          <td class="py-2.5 pr-3 font-bold">৳{{ s.parsed_amount }}</td>
-          <td class="py-2.5 pr-3 font-mono text-blue-600">{{ s.parsed_trx_id }}</td>
+          <td class="py-2.5 pr-3 text-[11px] text-[var(--ink-muted)]">{{ s.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2.5 pr-3 font-bold uppercase">{{ s.detected_method }}</td>
+          <td class="py-2.5 pr-3 font-bold bn-font">৳{{ s.parsed_amount }}</td>
+          <td class="py-2.5 pr-3 font-mono font-bold">{{ s.parsed_trx_id }}</td>
           <td class="py-2.5 pr-3">
-            {% if s.is_claimed %}<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold">Matched {{ s.matched_invoice_id }}</span>
-            {% else %}<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold">Unclaimed Queue</span>{% endif %}
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold
+              {% if s.balance_check_status == 'VERIFIED' or s.balance_check_status == 'FIRST_SMS' %}bg-emerald-500/15 text-emerald-600
+              {% elif s.balance_check_status == 'MISMATCH_FLAGGED' %}bg-rose-500/15 text-rose-600
+              {% else %}bg-slate-500/15 text-[var(--ink-muted)]{% endif %}" title="{{ s.balance_note }}">
+              {{ s.balance_check_status }}
+            </span>
           </td>
-          <td class="py-2.5 font-mono text-[11px] text-[var(--ink-muted)]">{{ s.raw_message|truncatechars:65 }}</td>
+          <td class="py-2.5 font-mono font-bold text-emerald-600">{{ s.matched_invoice_id|default:"Unclaimed" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="py-6 text-center text-[var(--ink-muted)]">No incoming SMS logs yet.</td></tr>
+        <tr><td colspan="6" class="py-6 text-center text-[var(--ink-muted)]">No SMS logs synced yet. Pair your phone via QR or run the simulator above.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+<!-- 1-Click QR Code Pairing Modal -->
+<div id="qrPairModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="fintech-card max-w-sm w-full p-6 text-center space-y-4 text-xs">
+    <div class="flex items-center justify-between">
+      <h3 class="font-black text-sm" id="qrPairTitle">Scan QR in Android App</h3>
+      <button type="button" onclick="document.getElementById('qrPairModal').classList.add('hidden')" class="btn-ghost p-1 rounded-lg">✕</button>
+    </div>
+    <img id="qrPairImg" src="" alt="Pairing QR" class="w-52 h-52 mx-auto rounded-2xl border border-[var(--line)] p-2 bg-white" />
+    <p class="text-[var(--ink-muted)]">Open <b>{{ platform_cfg.site_name }} SMS Bridge</b> on your Android phone and tap <b>📷 Scan QR to Pair</b>.</p>
+    <div class="p-2.5 rounded-xl bg-[var(--card-muted)] font-mono text-[11px] font-bold" id="qrPairKeyText"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openQrPairModal(name, qrUrl, key) {
+    document.getElementById('qrPairTitle').textContent = 'Pair ' + name;
+    document.getElementById('qrPairImg').src = qrUrl;
+    document.getElementById('qrPairKeyText').textContent = 'Server: {{ base_url }} • Key: ' + key;
+    document.getElementById('qrPairModal').classList.remove('hidden');
+  }
+</script>
 {% endblock %}

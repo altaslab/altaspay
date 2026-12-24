@@ -3,36 +3,35 @@
 {% block title %}Pricing Plans — {{ platform_cfg.site_name }}{% endblock %}
 
 {% block content %}
-<section class="py-12 sm:py-16">
+<section class="py-14">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-    <div class="text-center max-w-2xl mx-auto space-y-3">
-      <span class="eyebrow-tag">0% Transaction Commission</span>
-      <h1 class="text-3xl sm:text-4xl font-black">Flat SaaS Subscriptions</h1>
-      <p class="text-sm sm:text-base text-[var(--ink-muted)]">Every plan includes 100% direct-to-wallet settlement, Android SMS Bridge APK access, REST &amp; UddoktaPay-compatible APIs, and instant HMAC webhooks.</p>
+    <div class="text-center max-w-2xl mx-auto space-y-2">
+      <span class="eyebrow-tag">0% Gateway Commission</span>
+      <h1 class="text-3xl sm:text-5xl font-black">Flat, Transparent SaaS Plans</h1>
+      <p class="text-sm text-[var(--ink-muted)]">Keep 100% of every customer payment directly in your own wallet. Upgrade or apply promo coupons anytime from your Merchant Dashboard.</p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      {% for plan in plans %}
-      <div class="{% if plan.is_popular %}sapphire-panel rounded-[24px] p-6 shadow-2xl flex flex-col justify-between space-y-5{% else %}fintech-card p-6 flex flex-col justify-between space-y-5{% endif %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {% for p in plans %}
+      <div class="fintech-card p-6 flex flex-col justify-between space-y-6 {% if p.is_popular %}ring-2 ring-blue-600{% endif %}">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-extrabold text-base">{{ plan.name }}</span>
-            {% if plan.is_popular %}<span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-cyan-400 text-slate-950">Most Popular</span>{% endif %}
+            <span class="font-extrabold text-base">{{ p.name }}</span>
+            {% if p.is_popular %}<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-600 text-white">MOST POPULAR</span>{% endif %}
           </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-3xl font-black">{% if plan.price_bdt == 0 %}Free{% else %}৳{{ plan.price_bdt|floatformat:0 }}{% endif %}</span>
-            <span class="text-xs {% if plan.is_popular %}text-slate-300{% else %}text-[var(--ink-muted)]{% endif %}">/ {{ plan.period_label }}</span>
+          <div class="flex items-baseline gap-1 bn-font">
+            <span class="text-4xl font-black">৳{{ p.price_bdt|floatformat:0 }}</span>
+            <span class="text-xs text-[var(--ink-muted)]">/ {{ p.period_label }}</span>
           </div>
-          <ul class="space-y-2 pt-3 border-t {% if plan.is_popular %}border-white/15 text-slate-100{% else %}border-[var(--line)] text-[var(--ink-muted)]{% endif %} text-xs sm:text-sm font-medium">
-            <li>✓ {% if plan.max_brands >= 999 %}Unlimited{% else %}{{ plan.max_brands }}{% endif %} Store Brand(s)</li>
-            <li>✓ {% if plan.max_devices >= 999 %}Unlimited{% else %}{{ plan.max_devices }}{% endif %} Android Bridge Device(s)</li>
-            <li>✓ {% if plan.max_tx == 0 %}Unlimited 0% Fee Transactions{% else %}Up to {{ plan.max_tx }} Auto Tx{% endif %}</li>
-            <li>✓ {% if show_public_crypto %}BD MFS, Banks &amp; On-Chain USDT{% else %}BD MFS, Bangla QR &amp; Banks{% endif %}</li>
+          <ul class="space-y-2 text-xs text-[var(--ink-muted)] pt-3 border-t border-[var(--line)]">
+            {% for feat in p.feature_list %}
+            <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i> {{ feat }}</li>
+            {% endfor %}
           </ul>
         </div>
         <a href="{% if current_merchant %}{% url 'dashboard_billing' %}{% else %}{% url 'register' %}{% endif %}"
-           class="w-full py-3 rounded-xl font-bold text-xs sm:text-sm text-center block {% if plan.is_popular %}bg-white text-slate-950{% else %}btn-primary-cobalt{% endif %}">
-          {% if plan.is_trial %}Activate Free Trial{% else %}Choose {{ plan.name }}{% endif %}
+           class="{% if p.is_popular %}btn-primary-cobalt{% else %}btn-ghost{% endif %} w-full py-3 rounded-xl text-center text-xs font-extrabold">
+          {% if p.is_trial %}Start 3-Day Free Trial →{% else %}Get {{ p.name }} →{% endif %}
         </a>
       </div>
       {% endfor %}

@@ -1,45 +1,114 @@
 {% extends "vault/layout.html" %}
 
 {% block vault_content %}
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-  <div class="lg:col-span-4 fintech-card p-4 space-y-2 text-xs">
-    <h2 class="font-black text-sm px-2">Support Conversations</h2>
-    {% for t in threads %}
-      <a href="?thread_id={{ t.id }}" class="block p-3 rounded-xl border transition {% if active_thread and t.id == active_thread.id %}border-blue-600 bg-blue-600/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
-        <div class="flex items-center justify-between font-bold">
-          <span class="truncate">{{ t.visitor_label }}</span>
-          {% if t.unread_for_admin %}<span class="w-2 h-2 rounded-full bg-rose-500"></span>{% endif %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs items-start">
+  <!-- Left Ticket Queue -->
+  <div class="lg:col-span-4 fintech-card p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h1 class="font-black text-sm">Unified Support Inbox</h1>
+      <div class="flex gap-1 text-[10px]">
+        <a href="?status=" class="px-2 py-0.5 rounded font-bold {% if not status_filter %}seg-active{% else %}btn-ghost{% endif %}">All</a>
+        <a href="?status=OPEN" class="px-2 py-0.5 rounded font-bold {% if status_filter == 'OPEN' %}seg-active{% else %}btn-ghost{% endif %}">Open</a>
+        <a href="?status=RESOLVED" class="px-2 py-0.5 rounded font-bold {% if status_filter == 'RESOLVED' %}seg-active{% else %}btn-ghost{% endif %}">Resolved</a>
+      </div>
+    </div>
+
+    <div class="space-y-1.5 max-h-[520px] overflow-y-auto">
+      {% for t in threads %}
+      <a href="?thread_id={{ t.id }}&status={{ status_filter }}"
+         class="block p-3 rounded-xl border transition {% if active_thread and t.id == active_thread.id %}border-blue-600 bg-blue-600/10{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %}">
+        <div class="flex items-center justify-between">
+          <span class="font-mono font-black text-blue-600">#{{ t.ticket_id }}</span>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full {% if t.status == 'RESOLVED' %}bg-emerald-500/15 text-emerald-600{% else %}bg-amber-500/15 text-amber-600{% endif %}">{{ t.status }}</span>
         </div>
-        <div class="text-[10px] text-[var(--ink-muted)]">{{ t.updated_at|date:"M d, H:i" }}</div>
+        <div class="font-bold truncate mt-1">{{ t.visitor_label }}</div>
+        <div class="text-[10px] text-[var(--ink-muted)] flex justify-between mt-0.5">
+          <span>{{ t.updated_at|timesince }} ago</span>
+          {% if t.unread_for_admin %}<span class="text-rose-500 font-extrabold">● UNREAD</span>{% endif %}
+        </div>
       </a>
-    {% empty %}
-      <p class="text-[var(--ink-muted)] p-2">No live chat messages yet.</p>
-    {% endfor %}
+      {% empty %}
+      <p class="text-[var(--ink-muted)] py-6 text-center">No live chat tickets yet.</p>
+      {% endfor %}
+    </div>
   </div>
 
-  <div class="lg:col-span-8 fintech-card p-5 space-y-4 text-xs">
+  <!-- Right Conversation, Media Lightbox, Private Notes & Canned Quick Replies -->
+  <div class="lg:col-span-8 space-y-4">
     {% if active_thread %}
-      <div class="font-black text-sm pb-2 border-b border-[var(--line)]">Chat with {{ active_thread.visitor_label }}</div>
-      <div class="space-y-2 max-h-80 overflow-y-auto p-2">
+    <div class="fintech-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
+        <div>
+          <div class="font-mono font-black text-blue-600">#{{ active_thread.ticket_id }} · {{ active_thread.status }}</div>
+          <div class="font-black text-sm">{{ active_thread.visitor_label }}</div>
+        </div>
+        <form method="post" class="flex items-center gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_ticket_meta" />
+          <input type="hidden" name="thread_id" value="{{ active_thread.id }}" />
+          <select name="status" class="f-input px-2.5 py-1.5 font-bold">
+            <option value="OPEN" {% if active_thread.status == 'OPEN' %}selected{% endif %}>OPEN</option>
+            <option value="WAITING" {% if active_thread.status == 'WAITING' %}selected{% endif %}>WAITING</option>
+            <option value="RESOLVED" {% if active_thread.status == 'RESOLVED' %}selected{% endif %}>RESOLVED</option>
+          </select>
+          <input type="text" name="admin_private_note" value="{{ active_thread.admin_private_note }}" placeholder="Internal private admin note..." class="f-input px-2.5 py-1.5 w-44" />
+          <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">Save Meta</button>
+        </form>
+      </div>
+
+      <!-- Messages Feed with Image Lightbox & PDF Preview -->
+      <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
         {% for m in active_thread.messages.all %}
-          <div class="p-3 rounded-xl {% if m.sender_role == 'admin' %}bg-blue-600/15 border border-blue-500/30 ml-8{% else %}bg-[var(--card-muted)] border border-[var(--line)] mr-8{% endif %}">
-            <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-1">
-              <b>{% if m.sender_role == 'admin' %}Super Admin{% else %}{{ active_thread.visitor_label }}{% endif %}</b>
-              <span>{{ m.created_at|date:"H:i" }}</span>
-            </div>
-            <div>{{ m.body }}</div>
+        <div class="p-3 rounded-2xl {% if m.sender_role == 'admin' %}bg-blue-600/15 border border-blue-500/30 ml-8{% else %}bg-[var(--card-muted)] border border-[var(--line)] mr-8{% endif %}">
+          <div class="flex justify-between text-[10px] text-[var(--ink-muted)] mb-1">
+            <b>{{ m.sender_name|default:m.sender_role|title }}</b>
+            <span>{{ m.created_at|date:"d M h:i A" }} {% if m.sender_role == 'admin' and m.is_seen %}· <b class="text-emerald-600">✓✓ Seen</b>{% endif %}</span>
           </div>
+          {% if m.body %}<div class="whitespace-pre-wrap">{{ m.body }}</div>{% endif %}
+          {% if m.attachment_path %}
+            {% if m.attachment_type == 'image' %}
+              <img src="{{ m.attachment_url }}" onclick="openLightbox('{{ m.attachment_url }}')" alt="Chat Attachment" class="mt-2 max-h-48 rounded-xl border border-[var(--line)] cursor-zoom-in" />
+            {% else %}
+              <a href="{{ m.attachment_url }}" target="_blank" class="mt-2 inline-block font-bold text-blue-600 underline">📄 Open PDF: {{ m.attachment_name }}</a>
+            {% endif %}
+          {% endif %}
+        </div>
         {% endfor %}
       </div>
-      <form method="post" class="flex gap-2">
+
+      <!-- Canned Quick-Reply Chips -->
+      <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--line)]">
+        {% for cr in canned_replies %}
+        <button type="button" onclick="document.getElementById('vaultReplyBox').value = this.getAttribute('data-body')" data-body="{{ cr.body_text }}" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] font-bold">
+          ⚡ {{ cr.title }}
+        </button>
+        {% endfor %}
+      </div>
+
+      <!-- Reply Form with Attachment Upload -->
+      <form method="post" enctype="multipart/form-data" class="space-y-2.5">
         {% csrf_token %}
+        <input type="hidden" name="action" value="send_reply" />
         <input type="hidden" name="thread_id" value="{{ active_thread.id }}" />
-        <input type="text" name="body" required placeholder="Type reply..." class="f-input flex-1 px-3.5 py-2" />
-        <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-bold">Send Reply</button>
+        <textarea name="body" id="vaultReplyBox" rows="3" placeholder="Write support reply (also emailed if visitor email is available)..." class="f-input w-full p-3"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf" class="text-[11px]" />
+          <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">Send Reply →</button>
+        </div>
       </form>
+    </div>
     {% else %}
-      <p class="text-[var(--ink-muted)] py-12 text-center">Select a conversation on the left to reply.</p>
+    <div class="fintech-card p-10 text-center text-[var(--ink-muted)]">Select a support conversation from the inbox.</div>
     {% endif %}
+
+    <!-- Add New Canned Quick-Reply Template -->
+    <form method="post" class="fintech-card p-4 flex flex-wrap gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_canned" />
+      <input type="text" name="title" required placeholder="Quick-Reply Title" class="f-input px-3 py-1.5 w-40" />
+      <input type="text" name="body_text" required placeholder="Canned reply message..." class="f-input flex-1 px-3 py-1.5" />
+      <button type="submit" class="btn-ghost px-3.5 py-1.5 rounded-xl font-bold">+ Save Quick-Reply</button>
+    </form>
   </div>
 </div>
 {% endblock %}

@@ -1,20 +1,77 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{% if auth_mode == 'register' %}Create Free Merchant Account{% else %}Merchant Sign In{% endif %} — {{ platform_cfg.site_name }}{% endblock %}
+{% block title %}{% if auth_mode == 'register' %}Create Free Merchant Account{% elif auth_mode == '2fa' %}Two-Factor Verification{% elif 'reset' in auth_mode %}Reset Password{% else %}Merchant Sign In{% endif %} — {{ platform_cfg.site_name }}{% endblock %}
 
 {% block content %}
 <section class="py-12 sm:py-16">
   <div class="max-w-md mx-auto px-4">
     <div class="fintech-card p-6 sm:p-8 space-y-5">
       <div class="flex items-center gap-3">
-        <img src="{% static 'img/logo.jpg' %}" alt="Logo" class="w-11 h-11 rounded-xl object-cover shadow" />
+        <img src="{{ platform_cfg.logo_url }}" alt="Logo" class="w-11 h-11 rounded-xl object-cover shadow" />
         <div>
-          <h1 class="text-xl font-black">{% if auth_mode == 'register' %}Start 3-Day Free Trial{% else %}Merchant Sign In{% endif %}</h1>
-          <p class="text-xs text-[var(--ink-muted)]">{% if auth_mode == 'register' %}Instant access · Zero paperwork · 0% Commission{% else %}Manage your brands, wallets &amp; SMS Bridge{% endif %}</p>
+          {% if auth_mode == 'register' %}
+            <h1 class="text-xl font-black">Start 3-Day Free Trial</h1>
+            <p class="text-xs text-[var(--ink-muted)]">Instant access · Zero paperwork · 0% Commission</p>
+          {% elif auth_mode == '2fa' %}
+            <h1 class="text-xl font-black">Two-Factor Security</h1>
+            <p class="text-xs text-[var(--ink-muted)]">
+              {% if pending_merchant.two_factor_mode == 'TOTP' %}Enter 6-digit code from your Authenticator App{% else %}Enter the 6-digit code sent to {{ pending_merchant.email }}{% endif %}
+            </p>
+          {% elif auth_mode == 'reset_request' %}
+            <h1 class="text-xl font-black">Forgot Password</h1>
+            <p class="text-xs text-[var(--ink-muted)]">Receive a 6-digit password reset OTP by email</p>
+          {% elif auth_mode == 'reset_verify' %}
+            <h1 class="text-xl font-black">Set New Password</h1>
+            <p class="text-xs text-[var(--ink-muted)]">Enter the 6-digit reset OTP and choose a new password</p>
+          {% else %}
+            <h1 class="text-xl font-black">Merchant &amp; Staff Sign In</h1>
+            <p class="text-xs text-[var(--ink-muted)]">Manage your brands, wallets &amp; SMS Bridge</p>
+          {% endif %}
         </div>
       </div>
 
+      {% if auth_mode == '2fa' %}
+      <form method="post" class="space-y-4 text-xs sm:text-sm">
+        {% csrf_token %}
+        <div>
+          <label class="block font-bold mb-1">6-Digit Verification Code</label>
+          <input type="text" name="otp_code" required maxlength="8" autocomplete="one-time-code" placeholder="123456" class="f-input w-full px-3.5 py-3 text-center font-mono text-lg font-black tracking-widest" />
+        </div>
+        <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-bold text-sm">Verify &amp; Open Dashboard →</button>
+      </form>
+
+      {% elif auth_mode == 'reset_request' %}
+      <form method="post" class="space-y-4 text-xs sm:text-sm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send_reset_otp" />
+        <div>
+          <label class="block font-bold mb-1">Registered Merchant Email</label>
+          <input type="email" name="email" required placeholder="merchant@yourdomain.com" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-bold text-sm">Send 6-Digit Reset Code →</button>
+      </form>
+
+      {% elif auth_mode == 'reset_verify' %}
+      <form method="post" class="space-y-4 text-xs sm:text-sm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="confirm_reset" />
+        <div>
+          <label class="block font-bold mb-1">Email Address</label>
+          <input type="email" name="email" required value="{{ reset_email }}" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">6-Digit Email OTP Code</label>
+          <input type="text" name="otp_code" required maxlength="8" placeholder="123456" class="f-input w-full px-3.5 py-2.5 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">New Password (min 6 chars)</label>
+          <input type="password" name="new_password" required minlength="6" placeholder="••••••••" class="f-input w-full px-3.5 py-2.5" />
+        </div>
+        <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-bold text-sm">Update Password &amp; Sign In →</button>
+      </form>
+
+      {% else %}
       <form method="post" class="space-y-4 text-xs sm:text-sm">
         {% csrf_token %}
         {% if auth_mode == 'register' %}
@@ -22,19 +79,29 @@
           <label class="block font-bold mb-1">Business / Store Name</label>
           <input type="text" name="business_name" required placeholder="e.g., Royal Digital Store" class="f-input w-full px-3.5 py-2.5" />
         </div>
+        <div>
+          <label class="block font-bold mb-1">WhatsApp / Phone (Optional)</label>
+          <input type="text" name="phone" placeholder="017XXXXXXXX" class="f-input w-full px-3.5 py-2.5" />
+        </div>
         {% endif %}
         <div>
           <label class="block font-bold mb-1">Email Address</label>
           <input type="email" name="email" required placeholder="merchant@yourdomain.com" class="f-input w-full px-3.5 py-2.5" />
         </div>
         <div>
-          <label class="block font-bold mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold">Password</label>
+            {% if auth_mode == 'login' %}
+            <a href="{% url 'forgot_password' %}" class="text-xs text-blue-600 dark:text-sky-400 font-semibold hover:underline">Forgot password?</a>
+            {% endif %}
+          </div>
           <input type="password" name="password" required minlength="6" placeholder="••••••••" class="f-input w-full px-3.5 py-2.5" />
         </div>
         <button type="submit" class="btn-primary-cobalt w-full py-3 rounded-xl font-bold text-sm">
           {% if auth_mode == 'register' %}Create Account &amp; Open Dashboard →{% else %}Sign In to Dashboard →{% endif %}
         </button>
       </form>
+      {% endif %}
 
       <div class="text-center text-xs text-[var(--ink-muted)] pt-2 border-t border-[var(--line)]">
         {% if auth_mode == 'register' %}

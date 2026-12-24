@@ -1,50 +1,65 @@
 {% extends "vault/layout.html" %}
 
 {% block vault_content %}
-<form method="post" class="fintech-card p-6 space-y-4 text-xs">
+<form method="post" class="fintech-card p-5 space-y-4 text-xs">
   {% csrf_token %}
   <input type="hidden" name="action" value="save_owner_wallets" />
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
-    <div>
-      <h2 class="font-black text-base">Owner Subscription Fee Wallets &amp; Bridge Key</h2>
-      <p class="text-[var(--ink-muted)]">Paste your Owner Device Key inside your Android SMS Bridge app so merchant plan upgrades auto-activate 24/7.</p>
-    </div>
-    <button type="submit" class="btn-primary-cobalt px-5 py-2 rounded-xl font-extrabold">Save Owner Wallets</button>
-  </div>
+  <h1 class="text-base font-black">Owner SaaS Subscription Fee Collection Wallets</h1>
+  <p class="text-[var(--ink-muted)]">Merchants pay subscription fees directly to these accounts. Pair your phone with <code class="inline-code">{{ cfg.owner_sms_bridge_key }}</code> for instant auto-activation.</p>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-    <div><label class="block font-bold mb-1">Owner SMS Bridge Key</label><input type="text" name="owner_sms_bridge_key" value="{{ cfg.owner_sms_bridge_key }}" class="f-input w-full px-3 py-2 font-mono font-bold text-blue-600" /></div>
-    <div><label class="block font-bold mb-1">Owner bKash</label><input type="text" name="owner_bkash" value="{{ cfg.owner_bkash }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner Nagad</label><input type="text" name="owner_nagad" value="{{ cfg.owner_nagad }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner Rocket</label><input type="text" name="owner_rocket" value="{{ cfg.owner_rocket }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner Upay</label><input type="text" name="owner_upay" value="{{ cfg.owner_upay }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner Bank A/C</label><input type="text" name="owner_bank" value="{{ cfg.owner_bank }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner USDT TRC20</label><input type="text" name="owner_usdt_trc20" value="{{ cfg.owner_usdt_trc20 }}" class="f-input w-full px-3 py-2 font-mono" /></div>
-    <div><label class="block font-bold mb-1">Owner USDT BEP20</label><input type="text" name="owner_usdt_bep20" value="{{ cfg.owner_usdt_bep20 }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Owner Bridge Key</label><input type="text" name="owner_sms_bridge_key" value="{{ cfg.owner_sms_bridge_key }}" class="f-input w-full px-3 py-2 font-mono font-bold" /></div>
+    <div><label class="block font-bold mb-1">bKash Number</label><input type="text" name="owner_bkash" value="{{ cfg.owner_bkash }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Nagad Number</label><input type="text" name="owner_nagad" value="{{ cfg.owner_nagad }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Rocket Number</label><input type="text" name="owner_rocket" value="{{ cfg.owner_rocket }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Upay Number</label><input type="text" name="owner_upay" value="{{ cfg.owner_upay }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">Bank Account</label><input type="text" name="owner_bank" value="{{ cfg.owner_bank }}" class="f-input w-full px-3 py-2" /></div>
+    <div><label class="block font-bold mb-1">USDT TRC20</label><input type="text" name="owner_usdt_trc20" value="{{ cfg.owner_usdt_trc20 }}" class="f-input w-full px-3 py-2 font-mono" /></div>
+    <div><label class="block font-bold mb-1">USDT BEP20</label><input type="text" name="owner_usdt_bep20" value="{{ cfg.owner_usdt_bep20 }}" class="f-input w-full px-3 py-2 font-mono" /></div>
   </div>
+  <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">Save Owner Billing Wallets</button>
 </form>
 
-<!-- SaaS Plan Upgrade Invoices -->
-<div class="fintech-card p-6 space-y-3 text-xs">
-  <h3 class="font-black text-base">Merchant Plan Upgrade Requests</h3>
-  <div class="space-y-2">
-    {% for inv in upgrade_invoices %}
-    <div class="p-3.5 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <span class="font-extrabold">{{ inv.invoice_id }}</span> · {{ inv.merchant.business_name }}
-        → <b class="text-blue-600">{% if inv.target_plan %}{{ inv.target_plan.name }}{% endif %} (৳{{ inv.amount_bdt }})</b>
-        <div class="font-mono text-[11px] text-[var(--ink-muted)]">Method: {{ inv.selected_method_code|default:"—" }} · Proof: {{ inv.submitted_proof|default:"None" }} · Status: <b>{{ inv.status }}</b></div>
-      </div>
-      {% if inv.status != 'PAID' %}
-      <div class="space-x-1.5">
-        <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="approve_upgrade" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="btn-primary-cobalt px-3 py-1.5 rounded-lg font-bold">Approve Plan</button></form>
-        <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="reject_upgrade" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="btn-ghost text-rose-500 px-2.5 py-1.5 rounded-lg font-bold">Reject</button></form>
-      </div>
-      {% endif %}
-    </div>
-    {% empty %}
-    <p class="text-[var(--ink-muted)]">No plan upgrade invoices yet.</p>
-    {% endfor %}
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="text-base font-black">Subscription Upgrade Payment Queue</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Invoice</th>
+          <th class="py-2 pr-3">Merchant</th>
+          <th class="py-2 pr-3">Target Plan</th>
+          <th class="py-2 pr-3">Amount</th>
+          <th class="py-2 pr-3">Proof / Coupon</th>
+          <th class="py-2 pr-3">Status</th>
+          <th class="py-2">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for inv in upgrade_invoices %}
+        <tr>
+          <td class="py-2.5 pr-3 font-mono font-bold">{{ inv.invoice_id }}</td>
+          <td class="py-2.5 pr-3">{{ inv.merchant.business_name }} ({{ inv.merchant.email }})</td>
+          <td class="py-2.5 pr-3 font-bold">{{ inv.target_plan.name|default:"-" }}</td>
+          <td class="py-2.5 pr-3 font-bold bn-font">৳{{ inv.amount_bdt }}</td>
+          <td class="py-2.5 pr-3 font-mono">{{ inv.selected_method_code|upper }} · {{ inv.submitted_proof|default:"-" }} {% if inv.coupon_code %}({{ inv.coupon_code }}){% endif %}</td>
+          <td class="py-2.5 pr-3 font-extrabold">{{ inv.status }}</td>
+          <td class="py-2.5">
+            {% if inv.status != 'PAID' %}
+            <div class="flex gap-1.5">
+              <form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_upgrade" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Approve</button></form>
+              <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reject_upgrade" /><input type="hidden" name="invoice_id" value="{{ inv.invoice_id }}" /><button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Reject</button></form>
+            </div>
+            {% else %}
+            <span class="text-emerald-600 font-bold">✓ Activated</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-6 text-center text-[var(--ink-muted)]">No subscription upgrade payments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 {% endblock %}

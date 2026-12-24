@@ -1,54 +1,111 @@
 {% extends "vault/layout.html" %}
 
-{% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-{% endblock %}
-
 {% block vault_content %}
 {{ chart_labels|json_script:"v-labels" }}
-{{ chart_series|json_script:"v-series" }}
+{{ chart_series|json_script:"v-rev" }}
+{{ signup_series|json_script:"v-signups" }}
 
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-  <div class="fintech-card p-4">
-    <div class="text-xs text-[var(--ink-muted)]">SaaS Plan Revenue</div>
-    <div class="text-2xl font-black brand-grad-text mt-1">৳{{ saas_rev }}</div>
-    <div class="text-[11px] text-amber-600 font-semibold mt-1">{{ pending_upgrades }} Pending Review</div>
+<!-- Executive Revenue & Platform KPIs -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">MRR / ARR (SaaS)</div>
+    <div class="text-lg font-black text-emerald-600 bn-font">৳{{ mrr }}</div>
+    <div class="text-[10px] text-[var(--ink-soft)] bn-font">ARR: ৳{{ arr }} · Total: ৳{{ saas_rev }}</div>
   </div>
-  <div class="fintech-card p-4">
-    <div class="text-xs text-[var(--ink-muted)]">Registered Merchants</div>
-    <div class="text-2xl font-black mt-1">{{ total_merchants }}</div>
-    <div class="text-[11px] text-blue-600 font-semibold mt-1">{{ active_paid }} Paid · {{ trial_count }} Trial</div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Active Paid / Trials</div>
+    <div class="text-lg font-black text-blue-600">{{ active_paid }} Paid · {{ trial_count }} Trial</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">Total Merchants: {{ total_merchants }}</div>
   </div>
-  <div class="fintech-card p-4">
-    <div class="text-xs text-[var(--ink-muted)]">Platform GMV Verified</div>
-    <div class="text-2xl font-black mt-1">৳{{ platform_gmv }}</div>
-    <div class="text-[11px] text-emerald-600 font-semibold mt-1">Zero-Custody Volume</div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Conversion / Churn</div>
+    <div class="text-lg font-black">{{ conversion_rate }}% Conv</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">Churn/Expired: {{ churn_rate }}%</div>
   </div>
-  <div class="fintech-card p-4">
-    <div class="text-xs text-[var(--ink-muted)]">Crypto Mode</div>
-    <div class="text-base font-black mt-1 text-blue-600">{{ cfg.crypto_mode }}</div>
-    <div class="text-[11px] text-[var(--ink-muted)] mt-1">{{ vip_crypto_count }} VIP Crypto Users</div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Verified Platform GMV</div>
+    <div class="text-lg font-black bn-font">৳{{ platform_gmv }}</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">Aggregate Direct Volume</div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Online Bridge Phones</div>
+    <div class="text-lg font-black text-emerald-600">{{ online_devices }}</div>
+    <div class="text-[10px] text-[var(--ink-soft)]">Active 24/7 Heartbeat</div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Open Support Tickets</div>
+    <div class="text-lg font-black text-blue-600">{{ open_tickets }}</div>
+    <div class="text-[10px]"><a href="{% url 'vault_support' %}" class="text-blue-600 font-bold hover:underline">Open Inbox →</a></div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Pending Plan Approvals</div>
+    <div class="text-lg font-black text-amber-600">{{ pending_upgrades }}</div>
+    <div class="text-[10px]"><a href="{% url 'vault_billing' %}" class="text-amber-600 font-bold hover:underline">Review Queue →</a></div>
+  </div>
+  <div class="fintech-card p-4 space-y-1">
+    <div class="text-[11px] font-bold text-[var(--ink-muted)]">Fraud / Anomaly Alerts</div>
+    <div class="text-lg font-black {% if unresolved_anomalies > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ unresolved_anomalies }}</div>
+    <div class="text-[10px]"><a href="{% url 'vault_fraud' %}" class="text-rose-500 font-bold hover:underline">Fraud Monitor →</a></div>
   </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-  <div class="lg:col-span-7 fintech-card p-5 space-y-3">
-    <h2 class="font-black text-sm">6-Month Subscription Revenue (BDT)</h2>
-    <div class="relative h-64"><canvas id="vaultRevChart"></canvas></div>
+<!-- Growth Charts & Plan Distribution -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+  <div class="lg:col-span-8 fintech-card p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="font-black text-sm">6-Month SaaS Subscription Revenue &amp; New Signups</h2>
+      <span class="text-[11px] text-[var(--ink-muted)]">PostgreSQL Live Aggregation</span>
+    </div>
+    <div id="vaultRevChart" class="h-40 flex items-end gap-3 pt-4 border-b border-[var(--line)]"></div>
+    <div id="vaultRevLabels" class="flex justify-between text-[11px] font-mono text-[var(--ink-muted)]"></div>
   </div>
 
-  <div class="lg:col-span-5 fintech-card p-5 space-y-3 text-xs">
-    <h2 class="font-black text-sm">Recent Security &amp; System Audit Trail</h2>
-    <div class="space-y-2 max-h-64 overflow-y-auto">
-      {% for a in audits %}
-        <div class="p-2.5 rounded-xl bg-[var(--card-muted)] border border-[var(--line)]">
-          <div class="flex justify-between font-bold"><span>{{ a.action }}</span><span class="text-[10px] text-[var(--ink-muted)]">{{ a.created_at|date:"M d H:i" }}</span></div>
-          <div class="text-[11px] text-[var(--ink-muted)]">{{ a.actor }} {% if a.detail %}· {{ a.detail }}{% endif %}</div>
-        </div>
+  <div class="lg:col-span-4 fintech-card p-5 space-y-3">
+    <h2 class="font-black text-sm">Plan Distribution</h2>
+    <div class="space-y-2.5">
+      {% for pd in plan_dist %}
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-[var(--card-muted)] border border-[var(--line)]">
+        <span class="font-bold">{{ pd.plan__name|default:"No Plan" }}</span>
+        <span class="font-black text-blue-600">{{ pd.cnt }} merchant(s)</span>
+      </div>
       {% empty %}
-        <p class="text-[var(--ink-muted)]">No audit events yet.</p>
+      <p class="text-[var(--ink-muted)]">No merchants registered yet.</p>
       {% endfor %}
     </div>
+  </div>
+</div>
+
+<!-- Immutable Audit Logs -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <div class="flex items-center justify-between">
+    <h2 class="font-black text-sm">Recent Immutable Security &amp; Admin Audit Logs</h2>
+    <a href="{% url 'vault_settings' %}#audit-sec" class="text-blue-600 font-bold hover:underline">Full Diff Log →</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Timestamp</th>
+          <th class="py-2 pr-3">Actor</th>
+          <th class="py-2 pr-3">Action</th>
+          <th class="py-2 pr-3">Target</th>
+          <th class="py-2">IP &amp; Detail</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for a in audits %}
+        <tr>
+          <td class="py-2 pr-3 text-[11px] text-[var(--ink-muted)]">{{ a.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2 pr-3 font-bold">{{ a.actor }} {% if a.actor_role %}<span class="text-[10px] text-blue-600">({{ a.actor_role }})</span>{% endif %}</td>
+          <td class="py-2 pr-3 font-bold">{{ a.action }}</td>
+          <td class="py-2 pr-3 font-mono text-[11px]">{{ a.target_merchant|default:"-" }}</td>
+          <td class="py-2 text-[11px] text-[var(--ink-muted)]">{{ a.ip_address|default:"-" }} {% if a.detail %}· {{ a.detail }}{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="py-4 text-center text-[var(--ink-muted)]">No audit events recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 {% endblock %}
@@ -56,16 +113,21 @@
 {% block extra_js %}
 <script>
   window.addEventListener('DOMContentLoaded', () => {
-    const c = document.getElementById('vaultRevChart');
-    if (!c || typeof Chart === 'undefined') return;
-    new Chart(c.getContext('2d'), {
-      type: 'line',
-      data: {
-        labels: JSON.parse(document.getElementById('v-labels').textContent),
-        datasets: [{ label: 'SaaS Revenue (৳)', data: JSON.parse(document.getElementById('v-series').textContent), borderColor: '#0784f8', backgroundColor: 'rgba(7,132,248,0.14)', fill: true, tension: 0.35 }]
-      },
-      options: { responsive: true, maintainAspectRatio: false }
-    });
+    const labels = JSON.parse(document.getElementById('v-labels').textContent || '[]');
+    const rev = JSON.parse(document.getElementById('v-rev').textContent || '[]');
+    const signups = JSON.parse(document.getElementById('v-signups').textContent || '[]');
+    const wrap = document.getElementById('vaultRevChart');
+    const lw = document.getElementById('vaultRevLabels');
+    if (!wrap || !labels.length) return;
+    const maxR = Math.max(...rev, 1);
+    wrap.innerHTML = rev.map((v, i) => {
+      const h = Math.max(8, Math.round((v / maxR) * 130));
+      return `<div class="flex-1 flex flex-col items-center justify-end group relative">
+        <div class="text-[10px] font-bold text-[var(--ink-muted)] mb-1">+${signups[i] || 0}u</div>
+        <div class="w-full rounded-t-xl" style="height:${h}px; background: linear-gradient(180deg, #10b981 0%, #1348d6 100%);" title="৳${v}"></div>
+      </div>`;
+    }).join('');
+    lw.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
   });
 </script>
 {% endblock %}

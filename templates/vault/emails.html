@@ -1,0 +1,124 @@
+{% extends "vault/layout.html" %}
+
+{% block vault_content %}
+<!-- 1. 100% Dynamic Super Admin SMTP Configuration -->
+<form method="post" class="fintech-card p-5 space-y-4 text-xs">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save_smtp" />
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="text-[10px] font-extrabold uppercase text-blue-600">Zero-Code Mail Engine</span>
+      <h1 class="text-base font-black">Dynamic SMTP Server Configuration (PostgreSQL Stored)</h1>
+      <p class="text-[var(--ink-muted)]">Change SMTP host, port, credentials, or sender identity anytime from this panel—zero <code class="inline-code">.env</code> edits or code redeploys required.</p>
+    </div>
+    <label class="flex items-center gap-2 font-extrabold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-pointer">
+      <input type="checkbox" name="smtp_enabled" {% if cfg.smtp_enabled %}checked{% endif %} class="accent-emerald-600" />
+      Enable Outgoing SMTP Emails
+    </label>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div>
+      <label class="block font-bold mb-1">SMTP Host</label>
+      <input type="text" name="smtp_host" value="{{ cfg.smtp_host }}" placeholder="smtp.gmail.com / mail.pay.altaslab.com" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">SMTP Port</label>
+      <input type="number" name="smtp_port" value="{{ cfg.smtp_port }}" placeholder="587" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">SMTP Username</label>
+      <input type="text" name="smtp_username" value="{{ cfg.smtp_username }}" placeholder="support@pay.altaslab.com" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">SMTP Password / App Password</label>
+      <input type="password" name="smtp_password" placeholder="{% if cfg.smtp_password %}•••••••• (Saved — leave blank to keep){% else %}Enter SMTP password{% endif %}" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">From Email Address</label>
+      <input type="email" name="smtp_from_email" value="{{ cfg.smtp_from_email }}" placeholder="support@pay.altaslab.com" class="f-input w-full px-3 py-2 font-mono" />
+    </div>
+    <div>
+      <label class="block font-bold mb-1">From Sender Name</label>
+      <input type="text" name="smtp_from_name" value="{{ cfg.smtp_from_name }}" placeholder="AltaslabPay" class="f-input w-full px-3 py-2" />
+    </div>
+    <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-5 font-bold">
+      <label class="flex items-center gap-1.5"><input type="checkbox" name="smtp_use_tls" {% if cfg.smtp_use_tls %}checked{% endif %} /> STARTTLS (Port 587)</label>
+      <label class="flex items-center gap-1.5"><input type="checkbox" name="smtp_use_ssl" {% if cfg.smtp_use_ssl %}checked{% endif %} /> SSL/TLS (Port 465)</label>
+      <label class="flex items-center gap-1.5"><input type="checkbox" name="email_notify_merchant_on_paid" {% if cfg.email_notify_merchant_on_paid %}checked{% endif %} /> Paid Order Alerts</label>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary-cobalt px-5 py-2.5 rounded-xl font-extrabold">Save Dynamic SMTP Settings</button>
+</form>
+
+<!-- 2. Live 1-Click SMTP Test Sender -->
+<form method="post" class="fintech-card p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="send_test_email" />
+  <div>
+    <h2 class="font-black text-sm">Verify SMTP Connection Live</h2>
+    <p class="text-[var(--ink-muted)]">Sends an immediate test email and displays exact server handshake status.</p>
+  </div>
+  <div class="flex gap-2">
+    <input type="email" name="test_recipient" required value="{{ cfg.support_email }}" placeholder="Recipient email" class="f-input px-3 py-2 w-60" />
+    <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">⚡ Send Test Email</button>
+  </div>
+</form>
+
+<!-- 3. Dynamic Editable HTML Email Templates -->
+<div class="space-y-3 text-xs">
+  <h2 class="font-black text-base px-1">Dynamic Email Templates (2FA OTP, Password Reset, Welcome, Payment &amp; Support)</h2>
+  {% for tmpl in templates %}
+  <details class="fintech-card p-4">
+    <summary class="cursor-pointer flex items-center justify-between font-black text-sm">
+      <span>{{ tmpl.name }} <code class="inline-code ml-1">{{ tmpl.slug }}</code></span>
+      <span class="text-[10px] px-2 py-0.5 rounded-full {% if tmpl.is_active %}bg-emerald-500/15 text-emerald-600{% else %}bg-slate-500/15 text-slate-500{% endif %}">{% if tmpl.is_active %}ACTIVE{% else %}OFF{% endif %}</span>
+    </summary>
+    <form method="post" class="space-y-2.5 pt-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_template" />
+      <input type="hidden" name="template_id" value="{{ tmpl.id }}" />
+      <div class="text-[11px] text-[var(--ink-muted)]">Available variables: <code class="inline-code">{{ tmpl.placeholders_hint }}</code></div>
+      <input type="text" name="subject" value="{{ tmpl.subject }}" class="f-input w-full px-3 py-2 font-bold" />
+      <textarea name="body_html" rows="5" class="f-input w-full p-3 font-mono text-[11px]">{{ tmpl.body_html }}</textarea>
+      <div class="flex items-center justify-between">
+        <label class="flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_active" {% if tmpl.is_active %}checked{% endif %} /> Template Active</label>
+        <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-extrabold">Save Template</button>
+      </div>
+    </form>
+  </details>
+  {% endfor %}
+</div>
+
+<!-- 4. Recent Email Delivery Logs -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <h2 class="font-black text-sm">Recent Outgoing Email Delivery Logs</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-[10px] uppercase text-[var(--ink-muted)] border-b border-[var(--line)]">
+        <tr>
+          <th class="py-2 pr-3">Time</th>
+          <th class="py-2 pr-3">Recipient</th>
+          <th class="py-2 pr-3">Template</th>
+          <th class="py-2 pr-3">Status</th>
+          <th class="py-2">Detail / Error</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--line)]">
+        {% for l in email_logs %}
+        <tr>
+          <td class="py-2 pr-3 text-[11px] text-[var(--ink-muted)]">{{ l.created_at|date:"d M H:i:s" }}</td>
+          <td class="py-2 pr-3 font-mono">{{ l.recipient }}</td>
+          <td class="py-2 pr-3 font-mono">{{ l.template_slug }}</td>
+          <td class="py-2 pr-3 font-extrabold {% if l.status == 'SENT' %}text-emerald-600{% else %}text-rose-600{% endif %}">{{ l.status }}</td>
+          <td class="py-2 text-[11px] text-[var(--ink-muted)] truncate max-w-xs">{{ l.error_message|default:l.subject }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="py-5 text-center text-[var(--ink-muted)]">No email delivery logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

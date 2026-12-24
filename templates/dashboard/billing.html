@@ -1,50 +1,165 @@
 {% extends "dashboard/layout.html" %}
 
 {% block dash_content %}
-<div class="fintech-card p-6 space-y-5">
+<!-- 1. Subscription Overview & Usage Meters -->
+<div class="fintech-card p-5 space-y-4 text-xs">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div>
-      <h2 class="font-black text-lg">Upgrade Your SaaS Subscription</h2>
-      <p class="text-xs text-[var(--ink-muted)]">Automated activation via Owner SMS Bridge (`{{ platform_cfg.owner_sms_bridge_key }}`) or instant Super Admin confirmation.</p>
+      <span class="text-[10px] font-extrabold uppercase text-blue-600">SaaS License &amp; Quotas</span>
+      <h1 class="text-base font-black">
+        Current Plan: {% if current_merchant.plan %}{{ current_merchant.plan.name }}{% else %}Starter{% endif %}
+        ({{ current_merchant.status }} · {{ current_merchant.days_remaining }} Days Left)
+      </h1>
     </div>
-    <span class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 text-xs font-extrabold">
-      Current: {% if current_merchant.plan %}{{ current_merchant.plan.name }}{% else %}None{% endif %} ({{ current_merchant.days_remaining }} days left)
-    </span>
+    {% if current_merchant.plan_expires_at %}
+    <span class="text-[11px] font-semibold text-[var(--ink-muted)]">Expires: {{ current_merchant.plan_expires_at|date:"d M Y H:i" }}</span>
+    {% endif %}
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    {% for plan in plans %}
-    <form method="post" class="p-5 rounded-2xl border {% if plan.is_popular %}border-blue-600 bg-blue-600/5{% else %}border-[var(--line)] bg-[var(--card-muted)]{% endif %} flex flex-col justify-between space-y-4 text-xs">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)]">
+      <div class="text-[11px] text-[var(--ink-muted)]">Store Brands Used</div>
+      <div class="text-lg font-black">{{ brands_used }} / {% if current_merchant.effective_max_brands >= 999 %}Unlimited{% else %}{{ current_merchant.effective_max_brands }}{% endif %}</div>
+    </div>
+    <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)]">
+      <div class="text-[11px] text-[var(--ink-muted)]">Paired Android Devices</div>
+      <div class="text-lg font-black">{{ devices_used }} / {% if current_merchant.effective_max_devices >= 999 %}Unlimited{% else %}{{ current_merchant.effective_max_devices }}{% endif %}</div>
+    </div>
+    <div class="p-3.5 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)]">
+      <div class="text-[11px] text-[var(--ink-muted)]">Verified Orders</div>
+      <div class="text-lg font-black">{{ current_merchant.tx_used_count }} / {% if current_merchant.effective_max_tx == 0 %}Unlimited{% else %}{{ current_merchant.effective_max_tx }}{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Plan Upgrade Cards + Coupon -->
+  {% if can_manage_workspace %}
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+    {% for p in plans %}
+    <form method="post" class="p-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] space-y-3 flex flex-col justify-between {% if p.is_popular %}ring-2 ring-blue-600{% endif %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="start_upgrade" />
-      <input type="hidden" name="plan_id" value="{{ plan.id }}" />
-      <div class="space-y-2">
-        <div class="font-extrabold text-base">{{ plan.name }}</div>
-        <div class="text-2xl font-black">৳{{ plan.price_bdt|floatformat:0 }} <span class="text-xs font-normal text-[var(--ink-muted)]">/ {{ plan.period_label }}</span></div>
-        <ul class="space-y-1 text-[var(--ink-muted)] pt-2 border-t border-[var(--line)]">
-          <li>✓ {% if plan.max_brands >= 999 %}Unlimited{% else %}{{ plan.max_brands }}{% endif %} Brands</li>
-          <li>✓ {% if plan.max_devices >= 999 %}Unlimited{% else %}{{ plan.max_devices }}{% endif %} Android Phones</li>
-          <li>✓ Unlimited 0% Fee Transactions</li>
-        </ul>
+      <input type="hidden" name="plan_id" value="{{ p.id }}" />
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-sm">{{ p.name }}</span>
+          {% if p.is_popular %}<span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-blue-600 text-white">POPULAR</span>{% endif %}
+        </div>
+        <div class="text-2xl font-black bn-font">৳{{ p.price_bdt|floatformat:0 }} <span class="text-[11px] font-normal text-[var(--ink-muted)]">/ {{ p.period_label }}</span></div>
       </div>
       <div class="space-y-2">
-        <input type="text" name="coupon_code" placeholder="Promo coupon (optional)" class="f-input w-full px-2.5 py-1.5 uppercase font-mono text-[11px]" />
-        <button type="submit" class="btn-primary-cobalt w-full py-2.5 rounded-xl font-extrabold">Upgrade Now →</button>
+        <input type="text" name="coupon_code" placeholder="Promo / Coupon Code (optional)" class="f-input w-full px-2.5 py-1.5 text-[11px] uppercase font-mono" />
+        <button type="submit" class="btn-primary-cobalt w-full py-2 rounded-xl font-extrabold">Upgrade / Renew →</button>
       </div>
     </form>
     {% endfor %}
   </div>
+  {% endif %}
 </div>
 
-<!-- 1-Click Permanent Account Self-Delete -->
-<div class="fintech-card p-6 border-rose-500/30 space-y-3 text-xs">
-  <h3 class="font-black text-base text-rose-600">Danger Zone — Permanent Account Deletion</h3>
-  <p class="text-[var(--ink-muted)]">Type <b>DELETE</b> below to permanently erase your merchant account, brands, device keys, and transaction logs immediately.</p>
+<!-- 2. Profile, Password & Two-Factor Authentication (Email OTP / TOTP) -->
+{% if can_manage_workspace %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+  <div class="fintech-card p-5 space-y-4">
+    <h2 class="text-sm font-black">Profile &amp; Password</h2>
+    <form method="post" class="space-y-2.5">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_profile" />
+      <input type="text" name="business_name" value="{{ current_merchant.business_name }}" required placeholder="Store Name" class="f-input w-full px-3 py-2" />
+      <input type="text" name="phone" value="{{ current_merchant.phone }}" placeholder="Contact Phone" class="f-input w-full px-3 py-2" />
+      <button type="submit" class="btn-ghost px-4 py-2 rounded-xl font-bold">Save Profile</button>
+    </form>
+
+    <form method="post" class="space-y-2.5 pt-3 border-t border-[var(--line)]">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="change_password" />
+      <input type="password" name="current_password" required placeholder="Current Password" class="f-input w-full px-3 py-2" />
+      <input type="password" name="new_password" required minlength="6" placeholder="New Password (min 6 chars)" class="f-input w-full px-3 py-2" />
+      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-bold">Update Password</button>
+    </form>
+  </div>
+
+  <div class="fintech-card p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-black">Two-Factor Authentication (2FA)</h2>
+      <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-extrabold text-[10px]">{{ current_merchant.two_factor_mode }}</span>
+    </div>
+    <p class="text-[var(--ink-muted)]">Protect your merchant account with Email OTP or Google/Authy TOTP Authenticator.</p>
+
+    {% if totp_qr_url %}
+    <div class="p-3 rounded-2xl bg-[var(--card-muted)] border border-[var(--line)] flex items-center gap-3">
+      <img src="{{ totp_qr_url }}" alt="TOTP QR" class="w-20 h-20 rounded-xl bg-white p-1" />
+      <div class="space-y-1 min-w-0">
+        <div class="font-bold">Scan in Authenticator App</div>
+        <div class="font-mono text-[10px] break-all text-blue-600">{{ current_merchant.totp_secret }}</div>
+      </div>
+    </div>
+    {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="generate_totp_secret" />
+      <button type="submit" class="btn-ghost px-3 py-1.5 rounded-xl font-bold">+ Generate Authenticator QR Key</button>
+    </form>
+    {% endif %}
+
+    <form method="post" class="space-y-2.5 pt-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="configure_2fa" />
+      <select name="two_factor_mode" class="f-input w-full px-3 py-2 font-bold">
+        <option value="NONE" {% if current_merchant.two_factor_mode == 'NONE' %}selected{% endif %}>Disabled (Password Only)</option>
+        <option value="EMAIL_OTP" {% if current_merchant.two_factor_mode == 'EMAIL_OTP' %}selected{% endif %}>Email 6-Digit OTP on Sign-In</option>
+        <option value="TOTP" {% if current_merchant.two_factor_mode == 'TOTP' %}selected{% endif %}>Authenticator App (TOTP)</option>
+      </select>
+      <input type="text" name="totp_code" placeholder="6-digit Authenticator code (required to activate TOTP)" class="f-input w-full px-3 py-2 font-mono" />
+      <button type="submit" class="btn-primary-cobalt px-4 py-2 rounded-xl font-bold">Save 2FA Preference</button>
+    </form>
+  </div>
+</div>
+
+<!-- 3. Active Sessions & Remote Logout -->
+<div class="fintech-card p-5 space-y-3 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-black">Active Devices &amp; Remote Logout</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="revoke_other_sessions" />
+      <button type="submit" class="btn-ghost text-rose-600 px-3 py-1.5 rounded-xl font-bold">Sign Out All Other Devices</button>
+    </form>
+  </div>
+  <div class="space-y-2">
+    {% for s in sessions %}
+    <div class="p-3 rounded-xl bg-[var(--card-muted)] border border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="font-bold">
+          IP: {{ s.ip_address|default:"-" }}
+          {% if s.session_key == cur_session_tok %}<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[10px]">Current Device</span>{% endif %}
+        </div>
+        <div class="text-[11px] text-[var(--ink-muted)] truncate max-w-lg">{{ s.user_agent|default:"Browser Session" }} · Last active {{ s.last_seen_at|timesince }} ago</div>
+      </div>
+      {% if s.session_key != cur_session_tok %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="revoke_session" />
+        <input type="hidden" name="session_id" value="{{ s.id }}" />
+        <button type="submit" class="text-rose-500 font-extrabold hover:underline">Remote Logout</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="text-[var(--ink-muted)]">Current session active.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 4. Subscription Receipts & Danger Zone -->
+<div class="fintech-card p-5 space-y-3 text-xs border-rose-500/30">
+  <h3 class="font-black text-sm text-rose-600">Danger Zone — Permanent Account Deletion</h3>
+  <p class="text-[var(--ink-muted)]">Type <code class="inline-code">DELETE</code> below to permanently erase your merchant account, brands, device keys, and invoice logs.</p>
   <form method="post" class="flex flex-wrap gap-2">
     {% csrf_token %}
     <input type="hidden" name="action" value="self_delete_account" />
-    <input type="text" name="confirm_delete" placeholder="Type DELETE to confirm" required class="f-input px-3 py-2 w-52 font-mono" />
-    <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold hover:bg-rose-700">Delete My Account Permanently</button>
+    <input type="text" name="confirm_delete" placeholder="Type DELETE" class="f-input px-3 py-2 font-mono" />
+    <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">Delete Account Permanently</button>
   </form>
 </div>
+{% endif %}
 {% endblock %}

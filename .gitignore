@@ -1,26 +1,14 @@
-# Python & Django
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
+*.sqlite3
+*.db
+.env
 venv/
 .venv/
-env/
-.env
-*.sqlite3
-*.sqlite3-journal
-*.db
-*.db-journal
 staticfiles/
 media/
-logs/
-*.log
-
-# Android Studio / Gradle
-local.properties
-build/
-.gradle/
-.idea/
-AltaslabPay_SMS_Bridge/build/
-AltaslabPay_SMS_Bridge/.gradle/
-AltaslabPay_SMS_Bridge/app/build/
+android-sms-bridge/.gradle/
+android-sms-bridge/build/
+android-sms-bridge/app/build/
+android-sms-bridge/local.properties
+.DS_Store
